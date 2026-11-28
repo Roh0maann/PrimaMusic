@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
-import { Music2 } from 'lucide-react'
+import { Music } from 'lucide-react'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
+  const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -30,68 +31,128 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-purple-950 to-gray-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center mb-4 shadow-lg shadow-violet-500/30">
-            <Music2 className="w-8 h-8 text-white" />
+    <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-4">
+      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 overflow-hidden">
+        
+        {/* Panel Kiri: Branding & Welcome Back */}
+        <div className="bg-[#F8FAFC] p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-200">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-[#0066FF] flex items-center justify-center text-white shadow-sm">
+              <Music className="w-6 h-6" />
+            </div>
+            <span className="text-2xl font-bold text-[#0066FF] tracking-tight">
+              PrimaMusic
+            </span>
           </div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">PrimaMusic</h1>
-          <p className="text-gray-400 text-sm mt-1">Campus Music Request System</p>
+
+          <div className="my-12">
+            <h1 className="text-3xl font-bold text-slate-900">Welcome Back!</h1>
+            <p className="text-slate-500 text-sm mt-2 leading-relaxed">
+              Log in to continue your music journey and request your favorite songs.
+            </p>
+          </div>
+
+          <div className="text-xs text-slate-400">
+            Campus Music Request System
+          </div>
         </div>
 
-        {/* Card */}
-        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl">
-          <h2 className="text-xl font-semibold text-white mb-6">Sign in to continue</h2>
+        {/* Panel Kanan: Form Login */}
+        <div className="p-10">
+          <h2 className="text-2xl font-bold text-slate-900">Login</h2>
+          <p className="text-sm text-slate-500 mt-1 mb-6">
+            Enter your account details to continue
+          </p>
 
           {error && (
-            <div className="mb-4 px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+            <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-sm text-gray-400 block mb-1.5">Email</label>
+              <label htmlFor="login-email" className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Email address
+              </label>
               <input
                 id="login-email"
                 type="email"
                 required
                 value={form.email}
-                onChange={e => setForm({ ...form, email: e.target.value })}
-                placeholder="you@campus.ac.id"
-                className="w-full bg-white/5 border border-white/10 text-white placeholder-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-all"
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="you@example.com"
+                className="w-full bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066FF]/20 focus:border-[#0066FF] transition-all"
               />
             </div>
+
             <div>
-              <label className="text-sm text-gray-400 block mb-1.5">Password</label>
+              <label htmlFor="login-password" className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Password
+              </label>
               <input
                 id="login-password"
                 type="password"
                 required
                 value={form.password}
-                onChange={e => setForm({ ...form, password: e.target.value })}
-                placeholder="••••••••"
-                className="w-full bg-white/5 border border-white/10 text-white placeholder-gray-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-all"
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="Enter your password"
+                className="w-full bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066FF]/20 focus:border-[#0066FF] transition-all"
               />
             </div>
+
+            <div className="flex items-center justify-between text-xs pt-1">
+              <label className="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="rounded border-slate-300 text-[#0066FF] focus:ring-[#0066FF]"
+                />
+                Remember me
+              </label>
+              <span className="text-[#0066FF] hover:underline cursor-pointer font-medium">
+                Forgot password?
+              </span>
+            </div>
+
             <button
               id="login-submit"
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-semibold py-3 rounded-xl transition-all duration-200 shadow-lg shadow-violet-500/25 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+              className="w-full bg-[#0066FF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition-all duration-200 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed mt-2"
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? 'Logging in...' : 'Log In'}
             </button>
           </form>
-          <div className="mt-6 text-center text-sm text-gray-400">
+
+          {/* Divider "or" + Tombol Google */}
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-200" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-white px-3 text-slate-400">or</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setError('Login Google belum diaktifkan di backend.')}
+            className="w-full border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2.5 rounded-xl text-sm flex items-center justify-center gap-2.5 transition-colors"
+          >
+            <span className="font-bold text-[#0066FF]">G</span>
+            Continue with Google
+          </button>
+
+          <div className="mt-6 text-center text-xs text-slate-500">
             Belum punya akun?{' '}
-            <Link to="/register" className="text-violet-400 hover:text-violet-300 font-medium transition-colors">
+            <Link to="/register" className="text-[#0066FF] hover:underline font-semibold">
               Daftar di sini
             </Link>
           </div>
         </div>
+
       </div>
     </div>
   )
