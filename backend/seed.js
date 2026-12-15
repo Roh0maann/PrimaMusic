@@ -2,56 +2,62 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const dotenv = require('dotenv');
 const User = require('./src/models/User');
+const Setting = require('./src/models/Setting');
 
 dotenv.config();
 
-const seedUsers = async () => {
+const seedDatabase = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/campus_music_db');
-    console.log('Connected to MongoDB');
+    const uri = process.env.MONGO_URI || 'mongodb://localhost:27017/campus_music_db';
+    await mongoose.connect(uri);
+    console.log('[Seed] Connected to MongoDB');
 
-    // Hapus semua user lama
-    await User.deleteMany();
-    console.log('Cleared existing users');
+    const passwordHash = await bcrypt.hash(process.env.SEED_DEFAULT_PASSWORD || 'password123', 12);
 
-    const passwordHash = await bcrypt.hash('password123', 12);
+    // Upsert default Admin & Student without destroying existing operational data unless empty
+    const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@campus.ac.id';
+    const studentEmail = process.env.SEED_STUDENT_EMAIL || 'student@campus.ac.id';
 
-    const users = [
-      {
-        name: 'Mahasiswa Satu',
-        email: 'student@campus.ac.id',
-        student_id: '123456789',
-        password: passwordHash,
-        role: 'STUDENT',
-      },
-      {
-        name: 'Operator Radio',
-        email: 'operator@campus.ac.id',
-        password: passwordHash,
-        role: 'OPERATOR',
-      },
+    await User.findOneAndUpdate(
+      { email: adminEmail },
       {
         name: 'Admin Kampus',
-        email: 'admin@campus.ac.id',
+        email: adminEmail,
+        student_id: null,
         password: passwordHash,
         role: 'ADMIN',
+        status: 'ACTIVE',
       },
-      {
-        name: 'Super Admin',
-        email: 'superadmin@campus.ac.id',
-        password: passwordHash,
-        role: 'SUPER_ADMIN',
-      },
-    ];
+      { upsert: true, returnDocument: 'after' }
+    );
 
-    await User.insertMany(users);
-    console.log('Seeded users successfully!');
-    
+    await User.findOneAndUpdate(
+      { email: studentEmail },
+      {
+        name: 'Mahasiswa Demo',
+        email: studentEmail,
+        student_id: '2401020100',
+        password: passwordHash,
+        role: 'STUDENT',
+        status: 'ACTIVE',
+      },
+      { upsert: true, returnDocument: 'after' }
+    );
+
+    // Ensure at least one Setting document exists
+    const settingCount = await Setting.countDocuments();
+    if (settingCount === 0) {
+      await Setting.create({});
+    }
+
+    console.log('[Seed] Seeded v2.0 accounts & settings successfully:');
+    console.log(`       Admin   : ${adminEmail}`);
+    console.log(`       Student : ${studentEmail}`);
     process.exit(0);
   } catch (error) {
-    console.error('Error seeding data:', error);
+    console.error('[Seed] Error seeding data:', error);
     process.exit(1);
   }
 };
 
-seedUsers();
+seedDatabase();

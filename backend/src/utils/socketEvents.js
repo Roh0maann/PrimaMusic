@@ -1,39 +1,56 @@
 /**
- * Centralized Socket.IO event emitter utility.
- * Import req.io and call these helpers to keep event names consistent.
+ * Centralized Socket.IO event emitter utility per SDS Section 3.6.
  */
 
 const EVENTS = {
-  QUEUE_UPDATED: 'queue_updated',
-  NOW_PLAYING_CHANGED: 'now_playing_changed',
-  REQUEST_STATUS_CHANGED: 'request_status_changed',
+  QUEUE_UPDATED: 'queue:updated',
+  PLAYER_STATE: 'player:state',
+  REQUEST_STATUS: 'request:status',
+  ADMIN_REQUESTS: 'admin:requests',
 };
 
-/**
- * Broadcast updated queue to all connected clients.
- * @param {import('socket.io').Server} io
- * @param {Array} queueData - serialized queue items
- */
 const emitQueueUpdated = (io, queueData) => {
+  if (!io) return;
   io.emit(EVENTS.QUEUE_UPDATED, { queue: queueData, timestamp: Date.now() });
 };
 
-/**
- * Broadcast now-playing state change to all connected clients.
- * @param {import('socket.io').Server} io
- * @param {object} payload - { track, status, position_ms }
- */
-const emitNowPlayingChanged = (io, payload) => {
-  io.emit(EVENTS.NOW_PLAYING_CHANGED, { ...payload, timestamp: Date.now() });
+const emitPlayerState = (io, payload) => {
+  if (!io) return;
+  io.emit(EVENTS.PLAYER_STATE, { ...payload, timestamp: Date.now() });
 };
 
 /**
- * Broadcast a request status change (for the student's real-time feedback).
- * @param {import('socket.io').Server} io
- * @param {object} payload - { request_id, status }
+ * Emit request status change only to the owner's private room.
  */
-const emitRequestStatusChanged = (io, payload) => {
-  io.emit(EVENTS.REQUEST_STATUS_CHANGED, { ...payload, timestamp: Date.now() });
+const emitRequestStatus = (io, { request_id, status, moderation_reason = null, user_id = null, guest_id = null, track = null }) => {
+  if (!io) return;
+  const payload = {
+    request_id,
+    status,
+    moderation_reason,
+    track,
+    timestamp: Date.now(),
+  };
+
+  if (user_id) {
+    io.to(`user:${String(user_id)}`).emit(EVENTS.REQUEST_STATUS, payload);
+  } else if (guest_id) {
+    io.to(`guest:${String(guest_id)}`).emit(EVENTS.REQUEST_STATUS, payload);
+  }
 };
 
-module.exports = { EVENTS, emitQueueUpdated, emitNowPlayingChanged, emitRequestStatusChanged };
+/**
+ * Emit moderation queue update only to authenticated ADMIN sockets.
+ */
+const emitAdminRequests = (io, payload = {}) => {
+  if (!io) return;
+  io.to('admin').emit(EVENTS.ADMIN_REQUESTS, { ...payload, timestamp: Date.now() });
+};
+
+module.exports = {
+  EVENTS,
+  emitQueueUpdated,
+  emitPlayerState,
+  emitRequestStatus,
+  emitAdminRequests,
+};

@@ -4,12 +4,13 @@ import { SocketProvider } from './context/SocketContext'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import StudentPage from './pages/StudentPage'
-import OperatorPage from './pages/OperatorPage'
+import AdminDashboardPage from './pages/AdminDashboardPage'
+import CampusPlayerPage from './pages/CampusPlayerPage'
 
 function RequireAuth({ children, roles }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
-  if (roles && !roles.includes(user.role)) return <Navigate to="/login" replace />
+  if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
   return children
 }
 
@@ -19,19 +20,27 @@ function App() {
       <SocketProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/" element={<StudentPage />} />
+            <Route path="/student" element={<StudentPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
-            <Route path="/student" element={
-              <RequireAuth roles={['STUDENT']}>
-                <StudentPage />
-              </RequireAuth>
-            } />
-            <Route path="/operator" element={
-              <RequireAuth roles={['OPERATOR']}>
-                <OperatorPage />
-              </RequireAuth>
-            } />
-            <Route path="*" element={<Navigate to="/login" replace />} />
+            <Route
+              path="/admin"
+              element={
+                <RequireAuth roles={['ADMIN']}>
+                  <AdminDashboardPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/player"
+              element={
+                <RequireAuth roles={['ADMIN']}>
+                  <CampusPlayerPage />
+                </RequireAuth>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
       </SocketProvider>

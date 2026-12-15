@@ -1,12 +1,16 @@
 {
   "name": "primamusic",
-  "version": "1.0.0",
-  "description": "",
+  "version": "2.0.0",
+  "description": "PrimaMusic - Campus Music Request & Playback System",
   "main": "index.js",
   "scripts": {
-    "start": "concurrently \"npm run start --prefix backend\" \"npm run dev --prefix frontend\"",
-    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "concurrently \"npm run start --prefix server\" \"npm run dev --prefix client\"",
+    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "test": "npm test --prefix server",
+    "lint": "npm run lint --prefix client",
+    "build": "npm run build --prefix client",
+    "seed": "npm run seed --prefix server",
+    "migrate:v2": "npm run migrate:v2 --prefix server"
   },
   "keywords": [],
   "author": "",

@@ -1,15 +1,27 @@
 const mongoose = require('mongoose');
 
-const trackSchema = new mongoose.Schema({
-  provider_track_id: { type: String, required: true, unique: true },
-  title: { type: String, required: true },
-  artist: { type: String, required: true },
-  album: { type: String },
-  cover: { type: String },
-  preview_url: { type: String },
-  duration: { type: Number, required: true }, // in milliseconds or seconds
-  explicit: { type: Boolean, default: false },
-  provider: { type: String, default: 'Spotify' } // or YouTube, Apple Music, etc.
-}, { timestamps: true });
+const YOUTUBE_VIDEO_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
+
+const trackSchema = new mongoose.Schema(
+  {
+    video_id: {
+      type: String,
+      required: true,
+      unique: true,
+      match: [YOUTUBE_VIDEO_ID_REGEX, 'Invalid YouTube video_id format.'],
+    },
+    title: { type: String, required: true, trim: true },
+    channel: { type: String, required: true, trim: true },
+    thumbnail: { type: String, default: '' },
+    duration: { type: Number, required: true, min: 0 }, // seconds
+    embeddable: { type: Boolean, default: true },
+    age_limit: { type: Number, default: 0, min: 0 },
+    provider: { type: String, enum: ['youtube'], default: 'youtube' },
+    fetched_at: { type: Date, default: Date.now },
+  },
+  {
+    collection: 'tracks',
+  }
+);
 
 module.exports = mongoose.model('Track', trackSchema);

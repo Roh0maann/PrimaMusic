@@ -1,0 +1,314 @@
+openapi: 3.0.3
+info:
+  title: PrimaMusic API (v2.0)
+  version: 2.0.0
+  description: Campus Music Request & Playback System REST API (YouTube yt-dlp + Socket.IO)
+servers:
+  - url: http://localhost:5000
+    description: Local development server
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    guestCookie:
+      type: apiKey
+      in: cookie
+      name: guest_id
+paths:
+  /api/auth/register:
+    post:
+      summary: Register Mahasiswa (STUDENT)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, student_id, password]
+              properties:
+                name: { type: string }
+                email: { type: string }
+                student_id: { type: string }
+                password: { type: string }
+      responses:
+        '201': { description: Created }
+        '400': { description: Bad Request }
+        '409': { description: Conflict (Email/NIM exists) }
+  /api/auth/login:
+    post:
+      summary: Login Mahasiswa or Admin
+      responses:
+        '200': { description: OK }
+        '401': { description: Unauthorized }
+  /api/auth/logout:
+    post:
+      summary: Logout user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/auth/me:
+    get:
+      summary: Get active user profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '401': { description: Unauthorized }
+  /api/guest/session:
+    post:
+      summary: Create or validate signed httpOnly guest_id cookie
+      responses:
+        '200': { description: Reused existing session }
+        '201': { description: Created new session }
+  /api/quota:
+    get:
+      summary: Get remaining daily quota and request status
+      responses:
+        '200': { description: OK }
+  /api/music/search:
+    get:
+      summary: Public YouTube search via yt-dlp (cached)
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '400': { description: Bad Request }
+        '429': { description: Too Many Requests }
+        '502': { description: Bad Gateway }
+        '504': { description: Gateway Timeout }
+  /api/music/{videoId}:
+    get:
+      summary: Get full track metadata by 11-char YouTube videoId
+      parameters:
+        - in: path
+          name: videoId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '404': { description: Not Found }
+  /api/requests:
+    post:
+      summary: Submit song request (Guest or Student)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [video_id]
+              properties:
+                video_id: { type: string }
+      responses:
+        '201': { description: Created }
+        '400': { description: Validation error }
+        '403': { description: Closed or Blacklisted }
+        '409': { description: Duplicate or Recently Played }
+        '429': { description: Quota exceeded or Cooldown active }
+  /api/requests/my:
+    get:
+      summary: List own requests (JWT or guest_id cookie)
+      responses:
+        '200': { description: OK }
+  /api/requests/{id}:
+    get:
+      summary: Get single request detail (Owner or Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '403': { description: Forbidden }
+        '404': { description: Not Found }
+    delete:
+      summary: Cancel own request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '404': { description: Not Found }
+        '409': { description: Conflict }
+  /api/queue:
+    get:
+      summary: Get active waiting queue (Public)
+      responses:
+        '200': { description: OK }
+    post:
+      summary: Manual add track to queue (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+        '400': { description: Bad Request }
+  /api/queue/reorder:
+    patch:
+      summary: Bulk reorder queue items (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/queue/{id}:
+    patch:
+      summary: Update queue item position, priority, status, or action (Admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '404': { description: Not Found }
+    delete:
+      summary: Remove item from queue (Admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+        '404': { description: Not Found }
+  /api/player/current:
+    get:
+      summary: Get current Now Playing state (Public)
+      responses:
+        '200': { description: OK }
+  /api/player/play:
+    post:
+      summary: Start playback (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '409': { description: Conflict }
+  /api/player/pause:
+    post:
+      summary: Pause playback (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '409': { description: Conflict }
+  /api/player/resume:
+    post:
+      summary: Resume playback (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '409': { description: Conflict }
+  /api/player/skip:
+    post:
+      summary: Skip active track (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '409': { description: Conflict }
+  /api/player/ended:
+    post:
+      summary: Report track ended (Campus Player Admin -> Auto Next)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/player/error:
+    post:
+      summary: Report playback error (Campus Player Admin -> Auto Skip)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/admin/requests:
+    get:
+      summary: List moderation queue (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '403': { description: Forbidden }
+  /api/admin/requests/{id}/approve:
+    post:
+      summary: Approve request (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '404': { description: Not Found }
+  /api/admin/requests/{id}/reject:
+    post:
+      summary: Reject request with reason (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '404': { description: Not Found }
+  /api/admin/settings:
+    get:
+      summary: Get settings (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    patch:
+      summary: Update settings and schedule (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+        '400': { description: Bad Request }
+  /api/admin/blacklists:
+    get:
+      summary: List blacklists (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      summary: Add blacklist entry (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+  /api/admin/blacklists/{id}:
+    delete:
+      summary: Delete blacklist entry (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/admin/playlist:
+    get:
+      summary: List Campus Playlist items (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    post:
+      summary: Add track to Campus Playlist (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+  /api/admin/playlist/{id}:
+    patch:
+      summary: Toggle Campus Playlist item active status (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+    delete:
+      summary: Remove item from Campus Playlist (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/admin/history/playback:
+    get:
+      summary: Get playback history (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/admin/history/moderation:
+    get:
+      summary: Get moderation history (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/admin/audit-logs:
+    get:
+      summary: Get audit logs (Admin)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }

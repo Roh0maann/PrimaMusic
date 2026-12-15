@@ -1,0 +1,77 @@
+{
+  "info": {
+    "name": "PrimaMusic API v2.0",
+    "description": "Postman Collection for PrimaMusic Campus Music Request & Playback System (SRS/SDS v2.0)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "videoId", "value": "dQw4w9WgXcQ" },
+    { "key": "requestId", "value": "" },
+    { "key": "queueItemId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        { "name": "Register Student", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/register", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Mahasiswa\",\"email\":\"mhs@campus.ac.id\",\"student_id\":\"2401020100\",\"password\":\"password123\"}" } } },
+        { "name": "Login", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/login", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"admin@campus.ac.id\",\"password\":\"password123\"}" } } },
+        { "name": "Get Me", "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Logout", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+      ]
+    },
+    {
+      "name": "Guest & Music (Public)",
+      "item": [
+        { "name": "Init Guest Session", "request": { "method": "POST", "url": "{{baseUrl}}/api/guest/session" } },
+        { "name": "Get Quota", "request": { "method": "GET", "url": "{{baseUrl}}/api/quota" } },
+        { "name": "Search Music", "request": { "method": "GET", "url": "{{baseUrl}}/api/music/search?q=lofi%20chill" } },
+        { "name": "Get Track Detail", "request": { "method": "GET", "url": "{{baseUrl}}/api/music/{{videoId}}" } }
+      ]
+    },
+    {
+      "name": "Requests",
+      "item": [
+        { "name": "Create Request", "request": { "method": "POST", "url": "{{baseUrl}}/api/requests", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"video_id\":\"{{videoId}}\"}" } } },
+        { "name": "My Requests", "request": { "method": "GET", "url": "{{baseUrl}}/api/requests/my" } },
+        { "name": "Request Detail", "request": { "method": "GET", "url": "{{baseUrl}}/api/requests/{{requestId}}" } },
+        { "name": "Cancel Request", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/requests/{{requestId}}" } }
+      ]
+    },
+    {
+      "name": "Queue & Player",
+      "item": [
+        { "name": "Get Public Queue", "request": { "method": "GET", "url": "{{baseUrl}}/api/queue" } },
+        { "name": "Get Now Playing", "request": { "method": "GET", "url": "{{baseUrl}}/api/player/current" } },
+        { "name": "Manual Add Queue (Admin)", "request": { "method": "POST", "url": "{{baseUrl}}/api/queue", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"video_id\":\"{{videoId}}\"}" } } },
+        { "name": "Update Queue Item (Admin)", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/queue/{{queueItemId}}", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"action\":\"play_next\"}" } } },
+        { "name": "Remove Queue Item (Admin)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/queue/{{queueItemId}}", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Play (Admin)", "request": { "method": "POST", "url": "{{baseUrl}}/api/player/play", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Pause (Admin)", "request": { "method": "POST", "url": "{{baseUrl}}/api/player/pause", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Resume (Admin)", "request": { "method": "POST", "url": "{{baseUrl}}/api/player/resume", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Skip (Admin)", "request": { "method": "POST", "url": "{{baseUrl}}/api/player/skip", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Ended (Campus Player)", "request": { "method": "POST", "url": "{{baseUrl}}/api/player/ended", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Error (Campus Player)", "request": { "method": "POST", "url": "{{baseUrl}}/api/player/error", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"code\":150,\"message\":\"Embed disabled\"}" } } }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        { "name": "List Pending Requests", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/requests", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Approve Request", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/requests/{{requestId}}/approve", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Reject Request", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/requests/{{requestId}}/reject", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"reason\":\"Tidak sesuai kebijakan\"}" } } },
+        { "name": "Get Settings", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/settings", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Update Settings", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/admin/settings", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"moderation_mode\":\"HYBRID\",\"request_status\":\"OPEN\"}" } } },
+        { "name": "List Blacklists", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/blacklists", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Add Blacklist", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/blacklists", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"type\":\"KEYWORD\",\"name\":\"spam\",\"reason\":\"Policy\"}" } } },
+        { "name": "List Campus Playlist", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/playlist", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Add to Campus Playlist", "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/playlist", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"video_id\":\"{{videoId}}\"}" } } },
+        { "name": "Playback History", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/history/playback", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Moderation History", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/history/moderation", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } },
+        { "name": "Audit Logs", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/audit-logs", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }] } }
+      ]
+    }
+  ]
+}

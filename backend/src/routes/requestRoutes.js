@@ -1,14 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { createRequest, getMyRequests, getAllRequests, moderateRequest } = require('../controllers/requestController');
-const { protect, authorize } = require('../middlewares/auth');
+const {
+  createRequest,
+  getMyRequests,
+  getRequestById,
+  cancelRequest,
+} = require('../controllers/requestController');
+const { optionalAuth } = require('../middlewares/auth');
+const { resolveIdentity } = require('../middlewares/guestSession');
+const { requestRateLimiter } = require('../middlewares/rateLimiter');
 
-// Student
-router.post('/', protect, authorize('STUDENT'), createRequest);
-router.get('/my', protect, getMyRequests);
-
-// Admin / Operator
-router.get('/', protect, authorize('OPERATOR'), getAllRequests);
-router.patch('/:id/moderate', protect, authorize('OPERATOR'), moderateRequest);
+router.post('/', optionalAuth, resolveIdentity({ autoCreate: true }), requestRateLimiter, createRequest);
+router.get('/my', optionalAuth, resolveIdentity(), getMyRequests);
+router.get('/:id', optionalAuth, resolveIdentity(), getRequestById);
+router.delete('/:id', optionalAuth, resolveIdentity(), cancelRequest);
 
 module.exports = router;
