@@ -1,6 +1,5 @@
 import { useContext } from 'react'
-import { SocketContext } from '../context/SocketContext'
-import { AuthContext } from '../context/AuthContext'
+import { SocketContext, AuthContext } from '../context/contexts'
 
 export function useSocket() {
   return useContext(SocketContext)

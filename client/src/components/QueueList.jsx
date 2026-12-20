@@ -1,7 +1,7 @@
 import { ListMusic, Music2, Clock } from 'lucide-react'
 import Card from './Card'
 import EmptyState from './EmptyState'
-import { formatDurationSeconds } from './TrackItem'
+import { formatDurationSeconds } from '../lib/format'
 
 export default function QueueList({ queue = [], loading = false, error = '', onRetry }) {
   return (

@@ -26,21 +26,57 @@ function loadYouTubeIframeApi() {
   return ytApiLoadPromise
 }
 
-export function useYouTubePlayer({ videoId, status, onEnded, onError }) {
+export function useYouTubePlayer({
+  videoId,
+  status,
+  elapsedSeconds = 0,
+  onEnded,
+  onError,
+  onPlay,
+  onPause,
+  onSeek,
+}) {
   const containerRef = useRef(null)
   const playerRef = useRef(null)
   const currentVideoRef = useRef(null)
-  const latestPropsRef = useRef({ videoId, status, onEnded, onError })
+  const lastPlayerTimeRef = useRef(null)
+  const lastCheckedAtRef = useRef(0)
+  const ignoreSeekUntilRef = useRef(0)
+  const latestPropsRef = useRef({
+    videoId,
+    status,
+    elapsedSeconds,
+    onEnded,
+    onError,
+    onPlay,
+    onPause,
+    onSeek,
+  })
 
   const [started, setStarted] = useState(false)
   const [apiReady, setApiReady] = useState(false)
 
   useEffect(() => {
-    latestPropsRef.current = { videoId, status, onEnded, onError }
-  }, [videoId, status, onEnded, onError])
+    latestPropsRef.current = {
+      videoId,
+      status,
+      elapsedSeconds,
+      onEnded,
+      onError,
+      onPlay,
+      onPause,
+      onSeek,
+    }
+  }, [videoId, status, elapsedSeconds, onEnded, onError, onPlay, onPause, onSeek])
 
   const startPlayer = useCallback(() => {
     setStarted(true)
+  }, [])
+
+  useEffect(() => {
+    const handleActivate = () => setStarted(true)
+    window.addEventListener('primamusic:activate-player', handleActivate)
+    return () => window.removeEventListener('primamusic:activate-player', handleActivate)
   }, [])
 
   useEffect(() => {
@@ -50,6 +86,7 @@ export function useYouTubePlayer({ videoId, status, onEnded, onError }) {
     loadYouTubeIframeApi().then((YT) => {
       if (cancelled || !containerRef.current) return
       const initial = latestPropsRef.current
+      const startSeconds = Math.max(0, Math.floor(initial.elapsedSeconds || 0))
 
       playerRef.current = new YT.Player(containerRef.current, {
         height: '100%',
@@ -57,6 +94,7 @@ export function useYouTubePlayer({ videoId, status, onEnded, onError }) {
         videoId: initial.videoId || '',
         playerVars: {
           autoplay: initial.status === 'PLAYING' ? 1 : 0,
+          start: startSeconds,
           controls: 1,
           modestbranding: 1,
           rel: 0,
@@ -66,6 +104,10 @@ export function useYouTubePlayer({ videoId, status, onEnded, onError }) {
         events: {
           onReady: (event) => {
             setApiReady(true)
+            ignoreSeekUntilRef.current = Date.now() + 2000
+            lastPlayerTimeRef.current = startSeconds
+            lastCheckedAtRef.current = Date.now()
+
             // PRD Section 16: ensure audio is unmuted and volume at 100 after Start Player click
             try {
               if (typeof event.target.unMute === 'function') event.target.unMute()
@@ -77,12 +119,31 @@ export function useYouTubePlayer({ videoId, status, onEnded, onError }) {
             const snap = latestPropsRef.current
             currentVideoRef.current = snap.videoId || null
             if (snap.videoId && snap.status === 'PLAYING') {
+              if (startSeconds > 0 && typeof event.target.seekTo === 'function') {
+                event.target.seekTo(startSeconds, true)
+              }
               event.target.playVideo()
+            } else if (snap.videoId && snap.status === 'PAUSED') {
+              if (startSeconds > 0 && typeof event.target.seekTo === 'function') {
+                event.target.seekTo(startSeconds, true)
+              }
+              event.target.pauseVideo()
             }
           },
           onStateChange: (event) => {
-            if (event.data === window.YT.PlayerState.ENDED) {
+            const YTState = window.YT?.PlayerState
+            if (!YTState) return
+
+            if (event.data === YTState.ENDED) {
               latestPropsRef.current.onEnded?.()
+              return
+            }
+
+            const appStatus = latestPropsRef.current.status
+            if (event.data === YTState.PLAYING && appStatus === 'PAUSED') {
+              latestPropsRef.current.onPlay?.()
+            } else if (event.data === YTState.PAUSED && appStatus === 'PLAYING') {
+              latestPropsRef.current.onPause?.()
             }
           },
           onError: (event) => {
@@ -115,6 +176,7 @@ export function useYouTubePlayer({ videoId, status, onEnded, onError }) {
 
     if (!videoId || status === 'IDLE') {
       currentVideoRef.current = null
+      lastPlayerTimeRef.current = null
       if (typeof player.stopVideo === 'function') {
         player.stopVideo()
       }
@@ -123,10 +185,15 @@ export function useYouTubePlayer({ videoId, status, onEnded, onError }) {
 
     if (currentVideoRef.current !== videoId) {
       currentVideoRef.current = videoId
+      const startSeconds = Math.max(0, Math.floor(latestPropsRef.current.elapsedSeconds || 0))
+      ignoreSeekUntilRef.current = Date.now() + 2000
+      lastPlayerTimeRef.current = startSeconds
+      lastCheckedAtRef.current = Date.now()
+
       if (status === 'PLAYING' && typeof player.loadVideoById === 'function') {
-        player.loadVideoById(videoId)
+        player.loadVideoById({ videoId, startSeconds })
       } else if (typeof player.cueVideoById === 'function') {
-        player.cueVideoById(videoId)
+        player.cueVideoById({ videoId, startSeconds })
       }
       return
     }
@@ -137,6 +204,44 @@ export function useYouTubePlayer({ videoId, status, onEnded, onError }) {
       player.pauseVideo()
     }
   }, [videoId, status, started, apiReady])
+
+  // Poll YouTube player currentTime to detect manual seeking/rewinding on the iframe timeline
+  useEffect(() => {
+    if (!started || !apiReady) return
+
+    const timer = setInterval(() => {
+      const player = playerRef.current
+      const YTState = window.YT?.PlayerState
+      if (!player || !YTState || typeof player.getCurrentTime !== 'function') return
+      if (!latestPropsRef.current.videoId || latestPropsRef.current.status === 'IDLE') return
+
+      const currentTime = player.getCurrentTime()
+      if (typeof currentTime !== 'number' || Number.isNaN(currentTime)) return
+
+      const now = Date.now()
+      if (lastPlayerTimeRef.current === null || now < ignoreSeekUntilRef.current) {
+        lastPlayerTimeRef.current = currentTime
+        lastCheckedAtRef.current = now
+        return
+      }
+
+      const dt = (now - lastCheckedAtRef.current) / 1000
+      const ytState = typeof player.getPlayerState === 'function' ? player.getPlayerState() : null
+      const expectedTime =
+        ytState === YTState.PLAYING ? lastPlayerTimeRef.current + dt : lastPlayerTimeRef.current
+      const drift = Math.abs(currentTime - expectedTime)
+
+      lastPlayerTimeRef.current = currentTime
+      lastCheckedAtRef.current = now
+
+      if (drift > 2.2) {
+        ignoreSeekUntilRef.current = now + 1000
+        latestPropsRef.current.onSeek?.(Math.max(0, Math.floor(currentTime)))
+      }
+    }, 500)
+
+    return () => clearInterval(timer)
+  }, [started, apiReady])
 
   return { containerRef, started, startPlayer }
 }

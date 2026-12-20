@@ -1,150 +1,19 @@
 const mongoose = require('mongoose');
-const Setting = require('../models/Setting');
 const SongRequest = require('../models/SongRequest');
 const QueueItem = require('../models/QueueItem');
 const PlaybackHistory = require('../models/PlaybackHistory');
 const Blacklist = require('../models/Blacklist');
-const ModerationLog = require('../models/ModerationLog');
 const Track = require('../models/Track');
 const AppError = require('../utils/appError');
-const { getWitaDateString, getStartOfWitaDay, getWitaScheduleInfo } = require('../utils/witaTime');
+const { getWitaDateString } = require('../utils/witaTime');
 const { logAudit } = require('../utils/auditLogger');
 const { getYtdlpService, isValidVideoId } = require('./ytdlp.service');
 const { getWaitingQueue, enqueueApprovedRequest, renumberWaitingQueue } = require('./queue.service');
+const { getActiveSettings, isRequestWindowOpen } = require('./setting.service');
+const { computeQuotaStatus } = require('./quota.service');
 const { emitQueueUpdated, emitRequestStatus, emitAdminRequests } = require('../sockets');
 
-const DAY_ALIASES = {
-  '0': 'SUN',
-  SUNDAY: 'SUN',
-  SUN: 'SUN',
-  '1': 'MON',
-  MONDAY: 'MON',
-  MON: 'MON',
-  '2': 'TUE',
-  TUESDAY: 'TUE',
-  TUE: 'TUE',
-  '3': 'WED',
-  WEDNESDAY: 'WED',
-  WED: 'WED',
-  '4': 'THU',
-  THURSDAY: 'THU',
-  THU: 'THU',
-  '5': 'FRI',
-  FRIDAY: 'FRI',
-  FRI: 'FRI',
-  '6': 'SAT',
-  SATURDAY: 'SAT',
-  SAT: 'SAT',
-};
-
-async function getActiveSettings() {
-  let settings = await Setting.findOne();
-  if (!settings) {
-    settings = await Setting.create({});
-  }
-  return settings;
-}
-
-function isRequestWindowOpen(settings, now = new Date()) {
-  if (settings.request_status === 'CLOSED') {
-    return {
-      open: false,
-      message: 'Request lagu sedang ditutup oleh Admin.',
-    };
-  }
-
-  if (settings.request_status === 'SCHEDULED') {
-    const { dayCode, time } = getWitaScheduleInfo(now);
-    const slots = Array.isArray(settings.schedule) ? settings.schedule : [];
-    const matched = slots.some((slot) => {
-      const normalizedDay = DAY_ALIASES[String(slot.day || '').trim().toUpperCase()];
-      if (normalizedDay !== dayCode) return false;
-      return time >= slot.start_time && time <= slot.end_time;
-    });
-
-    if (!matched) {
-      return {
-        open: false,
-        message: 'Request lagu sedang ditutup (di luar jadwal operasional).',
-      };
-    }
-  }
-
-  return { open: true, message: null };
-}
-
-function getQuotaParams(identity, settings) {
-  const isGuest = identity.type === 'GUEST';
-  return {
-    isGuest,
-    limit: isGuest ? settings.guest_request_limit : settings.student_request_limit,
-    cooldownMinutes: isGuest ? settings.guest_cooldown_minutes : settings.student_cooldown_minutes,
-    ownerFilter: isGuest ? { guest_id: identity.guestId } : { user_id: identity.user._id },
-  };
-}
-
-async function computeQuotaStatus(identity, settings) {
-  const { isGuest, limit, cooldownMinutes, ownerFilter } = getQuotaParams(identity, settings);
-  const startOfDay = getStartOfWitaDay();
-
-  let used = 0;
-  let lastRequestAt = null;
-
-  if (!isGuest || identity.guestId) {
-    used = await SongRequest.countDocuments({
-      ...ownerFilter,
-      created_at: { $gte: startOfDay },
-      status: { $nin: ['CANCELLED', 'REJECTED'] },
-    });
-
-    const latestReq = await SongRequest.findOne({
-      ...ownerFilter,
-      status: { $nin: ['CANCELLED', 'REJECTED'] },
-    })
-      .sort({ created_at: -1 })
-      .select('created_at')
-      .lean();
-
-    lastRequestAt = latestReq?.created_at || identity.guestSession?.last_request_at || null;
-  }
-
-  let cooldownRemainingSeconds = 0;
-  if (lastRequestAt && cooldownMinutes > 0) {
-    const cooldownMs = cooldownMinutes * 60 * 1000;
-    const elapsedMs = Date.now() - new Date(lastRequestAt).getTime();
-    if (elapsedMs < cooldownMs) {
-      cooldownRemainingSeconds = Math.ceil((cooldownMs - elapsedMs) / 1000);
-    }
-  }
-
-  const windowStatus = isRequestWindowOpen(settings);
-
-  return {
-    actor_type: identity.type,
-    limit,
-    used,
-    remaining: Math.max(0, limit - used),
-    cooldown_minutes: cooldownMinutes,
-    cooldown_remaining_seconds: cooldownRemainingSeconds,
-    request_open: windowStatus.open,
-    request_status: settings.request_status,
-    closed_message: windowStatus.message,
-  };
-}
-
-/**
- * Execute Request Validation in strict order (cheap DB checks before yt-dlp).
- */
-async function validateAndPrepareSongRequest({ identity, videoId }) {
-  const settings = await getActiveSettings();
-
-  // 1. Request OPEN and schedule
-  const windowCheck = isRequestWindowOpen(settings);
-  if (!windowCheck.open) {
-    throw new AppError(403, windowCheck.message, 'REQUEST_CLOSED');
-  }
-
-  // 2. Identity & video_id check
+function assertValidIdentityAndVideoId(identity, videoId) {
   if (
     !identity ||
     (identity.type === 'GUEST' && !identity.guestId) ||
@@ -156,8 +25,9 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
   if (!isValidVideoId(videoId)) {
     throw new AppError(400, 'Invalid YouTube video_id format.', 'INVALID_VIDEO_ID');
   }
+}
 
-  // 3. Daily quota check (WITA)
+async function assertQuotaAndQueueCapacity(identity, settings) {
   const quota = await computeQuotaStatus(identity, settings);
   if (quota.used >= quota.limit) {
     const message =
@@ -171,7 +41,6 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
     );
   }
 
-  // 4. Cooldown check
   if (quota.cooldown_remaining_seconds > 0) {
     const minsLeft = Math.ceil(quota.cooldown_remaining_seconds / 60);
     throw new AppError(
@@ -181,7 +50,6 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
     );
   }
 
-  // 5. Max queue length check (default 50 per PRD Section 8)
   const maxQueueLength = settings.max_queue_length || 50;
   const waitingCount = await QueueItem.countDocuments({ status: 'WAITING' });
   if (waitingCount >= maxQueueLength) {
@@ -191,8 +59,9 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
       'QUEUE_FULL'
     );
   }
+}
 
-  // 6. Full video metadata via ytdlp.service
+async function fetchValidatedTrackMetadata(videoId, settings) {
   let meta;
   try {
     meta = await getYtdlpService().getTrackMetadata(videoId);
@@ -210,7 +79,6 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
   if (meta.is_unavailable) {
     throw new AppError(400, 'Video bersifat privat atau tidak tersedia.', 'VIDEO_UNAVAILABLE');
   }
-
   if (meta.is_live) {
     throw new AppError(
       400,
@@ -218,7 +86,6 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
       'LIVE_VIDEO_NOT_ALLOWED'
     );
   }
-
   if (!meta.embeddable) {
     throw new AppError(
       400,
@@ -226,8 +93,6 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
       'NOT_EMBEDDABLE'
     );
   }
-
-  // 7. Max duration check
   if (!meta.duration || meta.duration > settings.max_track_duration_seconds) {
     throw new AppError(
       400,
@@ -236,7 +101,10 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
     );
   }
 
-  // 8. Blacklist (VIDEO / CHANNEL / KEYWORD) & age_limit
+  return meta;
+}
+
+async function assertNotBlacklistedAndCheckAge(meta, settings) {
   const blacklists = await Blacklist.find({}).lean();
   const titleLower = (meta.title || '').toLowerCase();
   const channelLower = (meta.channel || '').toLowerCase();
@@ -272,7 +140,6 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
     }
   }
 
-  let requiresReview = false;
   if (meta.age_limit >= 18) {
     if (settings.age_restricted_policy === 'AUTO_REJECT') {
       throw new AppError(
@@ -281,10 +148,14 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
         'AGE_RESTRICTED'
       );
     }
-    requiresReview = true;
+    return true;
   }
 
-  const track = await Track.findOneAndUpdate(
+  return false;
+}
+
+function upsertTrackFromMetadata(meta) {
+  return Track.findOneAndUpdate(
     { video_id: meta.video_id },
     {
       video_id: meta.video_id,
@@ -299,17 +170,19 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
     },
     { upsert: true, returnDocument: 'after' }
   );
+}
 
-  // 9. Duplicate check
-  const activeReq = await SongRequest.findOne({
-    track_id: track._id,
-    status: { $in: ['PENDING', 'NEEDS_REVIEW', 'APPROVED', 'QUEUED', 'PLAYING'] },
-  }).lean();
-
-  const activeQueue = await QueueItem.findOne({
-    track_id: track._id,
-    status: { $in: ['WAITING', 'PLAYING'] },
-  }).lean();
+async function assertNotDuplicateOrRecentlyPlayed(track, settings) {
+  const [activeReq, activeQueue] = await Promise.all([
+    SongRequest.findOne({
+      track_id: track._id,
+      status: { $in: ['PENDING', 'NEEDS_REVIEW', 'APPROVED', 'QUEUED', 'PLAYING'] },
+    }).lean(),
+    QueueItem.findOne({
+      track_id: track._id,
+      status: { $in: ['WAITING', 'PLAYING'] },
+    }).lean(),
+  ]);
 
   if (activeReq || activeQueue) {
     throw new AppError(
@@ -319,7 +192,6 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
     );
   }
 
-  // 10. Recently played check
   if (settings.recently_played_minutes > 0) {
     const cutoff = new Date(Date.now() - settings.recently_played_minutes * 60 * 1000);
     const recentPlay = await PlaybackHistory.findOne({
@@ -336,28 +208,38 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
       );
     }
   }
-
-  let initialStatus = 'PENDING';
-  if (settings.moderation_mode === 'STRICT') {
-    initialStatus = requiresReview ? 'NEEDS_REVIEW' : 'PENDING';
-  } else if (settings.moderation_mode === 'HYBRID') {
-    if (requiresReview) {
-      initialStatus = 'NEEDS_REVIEW';
-    } else if (identity.type === 'GUEST') {
-      initialStatus = 'PENDING';
-    } else {
-      initialStatus = 'APPROVED';
-    }
-  } else if (settings.moderation_mode === 'AUTO') {
-    initialStatus = requiresReview ? 'NEEDS_REVIEW' : 'APPROVED';
-  }
-
-  return { settings, track, initialStatus };
 }
 
-async function getQuotaForIdentity(identity) {
+function resolveInitialRequestStatus(settings, identity, requiresReview) {
+  if (requiresReview) return 'NEEDS_REVIEW';
+  if (settings.moderation_mode === 'AUTO') return 'APPROVED';
+  if (settings.moderation_mode === 'HYBRID') {
+    return identity.type === 'GUEST' ? 'PENDING' : 'APPROVED';
+  }
+  return 'PENDING';
+}
+
+/**
+ * Execute Request Validation in strict order (cheap DB checks before yt-dlp).
+ */
+async function validateAndPrepareSongRequest({ identity, videoId }) {
   const settings = await getActiveSettings();
-  return computeQuotaStatus(identity, settings);
+
+  const windowCheck = isRequestWindowOpen(settings);
+  if (!windowCheck.open) {
+    throw new AppError(403, windowCheck.message, 'REQUEST_CLOSED');
+  }
+
+  assertValidIdentityAndVideoId(identity, videoId);
+  await assertQuotaAndQueueCapacity(identity, settings);
+
+  const meta = await fetchValidatedTrackMetadata(videoId, settings);
+  const requiresReview = await assertNotBlacklistedAndCheckAge(meta, settings);
+  const track = await upsertTrackFromMetadata(meta);
+  await assertNotDuplicateOrRecentlyPlayed(track, settings);
+
+  const initialStatus = resolveInitialRequestStatus(settings, identity, requiresReview);
+  return { settings, track, initialStatus };
 }
 
 async function createSongRequest({ identity, videoId, io }) {
@@ -510,133 +392,10 @@ async function cancelRequest({ id, identity, io }) {
   return songRequest;
 }
 
-async function listModerationRequests(status) {
-  const filter = status
-    ? { status: String(status).toUpperCase() }
-    : { status: { $in: ['PENDING', 'NEEDS_REVIEW'] } };
-
-  return SongRequest.find(filter)
-    .populate('user_id', 'name email student_id')
-    .populate('track_id', 'video_id title channel thumbnail duration embeddable age_limit provider')
-    .sort({ created_at: 1 })
-    .lean();
-}
-
-async function approveRequest({ id, reason, actorUser, io }) {
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    throw new AppError(404, 'Request not found.', 'NOT_FOUND');
-  }
-
-  const songRequest = await SongRequest.findById(id).populate(
-    'track_id',
-    'video_id title channel thumbnail duration'
-  );
-  if (!songRequest) {
-    throw new AppError(404, 'Request not found.', 'NOT_FOUND');
-  }
-
-  if (!['PENDING', 'NEEDS_REVIEW'].includes(songRequest.status)) {
-    throw new AppError(409, 'Request has already been moderated.', 'ALREADY_MODERATED');
-  }
-
-  const cleanReason = reason ? String(reason).trim() : null;
-  songRequest.status = 'APPROVED';
-  songRequest.moderation_reason = cleanReason;
-  await songRequest.save();
-
-  await enqueueApprovedRequest(songRequest);
-
-  await ModerationLog.create({
-    request_id: songRequest._id,
-    moderator_id: actorUser._id,
-    action: 'APPROVE',
-    reason: cleanReason,
-  });
-
-  await logAudit({
-    actor_id: actorUser._id,
-    actor_type: 'ADMIN',
-    action: 'APPROVE',
-    target: songRequest._id.toString(),
-    detail: { video_id: songRequest.track_id?.video_id, reason: cleanReason },
-  });
-
-  const queue = await getWaitingQueue();
-  emitQueueUpdated(io, queue);
-  emitRequestStatus(io, {
-    request_id: songRequest._id,
-    status: songRequest.status,
-    moderation_reason: songRequest.moderation_reason,
-    user_id: songRequest.user_id,
-    guest_id: songRequest.guest_id,
-    track: songRequest.track_id,
-  });
-  emitAdminRequests(io, { action: 'APPROVED', request_id: songRequest._id });
-
-  return songRequest;
-}
-
-async function rejectRequest({ id, reason, actorUser, io }) {
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    throw new AppError(404, 'Request not found.', 'NOT_FOUND');
-  }
-
-  const songRequest = await SongRequest.findById(id).populate(
-    'track_id',
-    'video_id title channel thumbnail duration'
-  );
-  if (!songRequest) {
-    throw new AppError(404, 'Request not found.', 'NOT_FOUND');
-  }
-
-  if (!['PENDING', 'NEEDS_REVIEW'].includes(songRequest.status)) {
-    throw new AppError(409, 'Request has already been moderated.', 'ALREADY_MODERATED');
-  }
-
-  const cleanReason = reason ? String(reason).trim() : 'Ditolak oleh Admin.';
-  songRequest.status = 'REJECTED';
-  songRequest.moderation_reason = cleanReason;
-  await songRequest.save();
-
-  await ModerationLog.create({
-    request_id: songRequest._id,
-    moderator_id: actorUser._id,
-    action: 'REJECT',
-    reason: cleanReason,
-  });
-
-  await logAudit({
-    actor_id: actorUser._id,
-    actor_type: 'ADMIN',
-    action: 'REJECT',
-    target: songRequest._id.toString(),
-    detail: { video_id: songRequest.track_id?.video_id, reason: cleanReason },
-  });
-
-  emitRequestStatus(io, {
-    request_id: songRequest._id,
-    status: songRequest.status,
-    moderation_reason: songRequest.moderation_reason,
-    user_id: songRequest.user_id,
-    guest_id: songRequest.guest_id,
-    track: songRequest.track_id,
-  });
-  emitAdminRequests(io, { action: 'REJECTED', request_id: songRequest._id });
-
-  return songRequest;
-}
-
 module.exports = {
-  getActiveSettings,
-  isRequestWindowOpen,
-  computeQuotaStatus,
   validateAndPrepareSongRequest,
-  getQuotaForIdentity,
   createSongRequest,
   getMyRequests,
   getRequestById,
   cancelRequest,
-  listModerationRequests,
-  approveRequest,
-  rejectRequest,
 };

@@ -36,6 +36,16 @@ const resume = async (req, res, next) => {
   }
 };
 
+const seek = async (req, res, next) => {
+  try {
+    const { seconds } = req.body || {};
+    const state = await playerService.seek(req.io, seconds);
+    return res.status(200).json({ success: true, data: state });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 const skip = async (req, res, next) => {
   try {
     const result = await playerService.finishCurrentAndAdvance({
@@ -83,6 +93,7 @@ module.exports = {
   play,
   pause,
   resume,
+  seek,
   skip,
   reportEnded,
   reportError,

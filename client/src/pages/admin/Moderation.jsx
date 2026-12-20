@@ -6,7 +6,7 @@ import AdminLayout from './AdminLayout'
 import Card from '../../components/Card'
 import Button from '../../components/Button'
 import EmptyState from '../../components/EmptyState'
-import { formatDurationSeconds } from '../../components/TrackItem'
+import { formatDurationSeconds } from '../../lib/format'
 
 export default function Moderation() {
   const { adminSignal, refreshPublicState } = useSocket()

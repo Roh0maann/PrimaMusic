@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Disc3, Clock, Pause, Radio } from 'lucide-react'
 import Card from './Card'
-import { formatDurationSeconds } from './TrackItem'
+import { formatDurationSeconds } from '../lib/format'
 
 export default function NowPlaying({ playerState }) {
   const track = playerState?.track || null

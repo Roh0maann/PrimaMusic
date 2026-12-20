@@ -27,6 +27,9 @@ export default function PlayerPage() {
   const status = playerState?.status || 'IDLE'
 
   const handleControl = async (endpoint) => {
+    if (endpoint === 'play' || endpoint === 'resume') {
+      window.dispatchEvent(new Event('primamusic:activate-player'))
+    }
     setBusyAction(endpoint)
     setStatusMessage('')
     try {
@@ -69,6 +72,36 @@ export default function PlayerPage() {
     [track?.video_id, refreshPublicState]
   )
 
+  const handlePlayerPlay = useCallback(async () => {
+    try {
+      await api.post('/player/resume')
+      await refreshPublicState()
+    } catch {
+      // Ignore if state already synced
+    }
+  }, [refreshPublicState])
+
+  const handlePlayerPause = useCallback(async () => {
+    try {
+      await api.post('/player/pause')
+      await refreshPublicState()
+    } catch {
+      // Ignore if state already synced
+    }
+  }, [refreshPublicState])
+
+  const handlePlayerSeek = useCallback(
+    async (seconds) => {
+      try {
+        await api.post('/player/seek', { seconds })
+        await refreshPublicState()
+      } catch (err) {
+        console.error('[CampusPlayer] Failed to report seek:', err)
+      }
+    },
+    [refreshPublicState]
+  )
+
   return (
     <Layout>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -76,8 +109,12 @@ export default function PlayerPage() {
           <PlayerEmbed
             videoId={track?.video_id}
             status={status}
+            elapsedSeconds={playerState?.elapsed_seconds || 0}
             onEnded={handleEnded}
             onError={handlePlayerError}
+            onPlay={handlePlayerPlay}
+            onPause={handlePlayerPause}
+            onSeek={handlePlayerSeek}
           />
 
           <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

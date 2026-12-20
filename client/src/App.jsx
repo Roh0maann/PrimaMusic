@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { SocketProvider } from './context/SocketContext'
 import { useAuth } from './hooks/useSocket'
@@ -14,12 +14,22 @@ import AdminPlaylist from './pages/admin/Playlist'
 import AdminBlacklist from './pages/admin/Blacklist'
 import AdminSettings from './pages/admin/Settings'
 import AdminHistory from './pages/admin/History'
+import AdminMiniPlayer from './components/AdminMiniPlayer'
 
-function RequireAuth({ children, roles }) {
+function RequireAuth({ roles }) {
   const { user } = useAuth()
   if (!user) return <Navigate to="/login" replace />
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
-  return children
+  return <Outlet />
+}
+
+function AdminShell() {
+  return (
+    <>
+      <Outlet />
+      <AdminMiniPlayer />
+    </>
+  )
 }
 
 function App() {
@@ -33,70 +43,20 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/my-requests" element={<MyRequests />} />
-            <Route
-              path="/player"
-              element={
-                <RequireAuth roles={['ADMIN']}>
-                  <PlayerPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <RequireAuth roles={['ADMIN']}>
-                  <AdminOverview />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/moderation"
-              element={
-                <RequireAuth roles={['ADMIN']}>
-                  <AdminModeration />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/queue"
-              element={
-                <RequireAuth roles={['ADMIN']}>
-                  <AdminQueue />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/playlist"
-              element={
-                <RequireAuth roles={['ADMIN']}>
-                  <AdminPlaylist />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/blacklist"
-              element={
-                <RequireAuth roles={['ADMIN']}>
-                  <AdminBlacklist />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/settings"
-              element={
-                <RequireAuth roles={['ADMIN']}>
-                  <AdminSettings />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/admin/history"
-              element={
-                <RequireAuth roles={['ADMIN']}>
-                  <AdminHistory />
-                </RequireAuth>
-              }
-            />
+
+            <Route element={<RequireAuth roles={['ADMIN']} />}>
+              <Route path="/player" element={<PlayerPage />} />
+              <Route element={<AdminShell />}>
+                <Route path="/admin" element={<AdminOverview />} />
+                <Route path="/admin/moderation" element={<AdminModeration />} />
+                <Route path="/admin/queue" element={<AdminQueue />} />
+                <Route path="/admin/playlist" element={<AdminPlaylist />} />
+                <Route path="/admin/blacklist" element={<AdminBlacklist />} />
+                <Route path="/admin/settings" element={<AdminSettings />} />
+                <Route path="/admin/history" element={<AdminHistory />} />
+              </Route>
+            </Route>
+
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

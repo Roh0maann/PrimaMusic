@@ -1,9 +1,7 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { useContext, useEffect, useState, useCallback } from 'react'
 import api from '../lib/api'
 import { createSocketConnection } from '../lib/socket'
-import { AuthContext } from './AuthContext'
-
-export const SocketContext = createContext(null)
+import { AuthContext, SocketContext } from './contexts'
 
 export function SocketProvider({ children }) {
   const auth = useContext(AuthContext)

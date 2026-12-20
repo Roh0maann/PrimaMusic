@@ -29,6 +29,9 @@ export default function Overview() {
   }, [fetchPendingCount, adminSignal])
 
   const handleControl = async (endpoint) => {
+    if (endpoint === 'play' || endpoint === 'resume') {
+      window.dispatchEvent(new Event('primamusic:activate-player'))
+    }
     setError('')
     try {
       await api.post(`/player/${endpoint}`)

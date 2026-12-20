@@ -245,6 +245,29 @@ async function resume(io, actorUser) {
   return state;
 }
 
+async function seek(io, seconds) {
+  const playing = await QueueItem.findOne({ status: 'PLAYING' }).populate('track_id', 'duration');
+  if (!playing) {
+    throw new AppError(409, 'Nothing is currently playing.', 'NOTHING_PLAYING');
+  }
+
+  const parsed = Number(seconds);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new AppError(400, 'Invalid seek position.', 'INVALID_SEEK');
+  }
+
+  const duration = Number(playing.track_id?.duration) || 0;
+  const clampedSeconds = duration > 0 ? Math.min(Math.floor(parsed), duration) : Math.floor(parsed);
+  const now = runtimeState.isPaused && runtimeState.pausedAtMs ? runtimeState.pausedAtMs : Date.now();
+
+  runtimeState.startedAtMs = now - clampedSeconds * 1000;
+  runtimeState.accumulatedPausedMs = 0;
+
+  const state = await getCurrentPlayerState();
+  emitPlayerState(io, state);
+  return state;
+}
+
 async function finishCurrentAndAdvance({
   io,
   outcome,
@@ -345,5 +368,6 @@ module.exports = {
   play,
   pause,
   resume,
+  seek,
   finishCurrentAndAdvance,
 };

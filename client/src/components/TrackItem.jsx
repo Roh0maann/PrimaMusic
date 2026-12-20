@@ -1,12 +1,6 @@
 import { Music2, Clock, Loader2, Plus } from 'lucide-react'
 import Button from './Button'
-
-export function formatDurationSeconds(sec) {
-  const totalSec = Math.max(0, Math.floor(sec || 0))
-  const m = Math.floor(totalSec / 60)
-  const s = totalSec % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
+import { formatDurationSeconds } from '../lib/format'
 
 export default function TrackItem({
   track,

@@ -6,7 +6,7 @@ const ModerationLog = require('../models/ModerationLog');
 const AuditLog = require('../models/AuditLog');
 const AppError = require('../utils/appError');
 const { logAudit } = require('../utils/auditLogger');
-const { getActiveSettings } = require('./request.service');
+const { getActiveSettings } = require('./setting.service');
 const { resolveOrCreateTrackByVideoId } = require('./queue.service');
 const { isValidVideoId } = require('./ytdlp.service');
 
