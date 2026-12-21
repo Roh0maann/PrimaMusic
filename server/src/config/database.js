@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
 const { env } = require('./env');
 const { seedDefaults } = require('../seed');
 
@@ -10,6 +9,7 @@ async function connectDB() {
     let uri = env.mongoUri;
 
     if (env.useMemoryDb) {
+      const { MongoMemoryServer } = require('mongodb-memory-server');
       console.log('[DB] Starting in-memory MongoDB...');
       mongod = await MongoMemoryServer.create({
         instance: { launchTimeout: 120000 },
