@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Shield,
   Sparkles,
+  TrendingUp,
 } from 'lucide-react'
 import api from '../lib/api'
 import { useAuth, useSocket } from '../hooks/useSocket'
@@ -47,6 +48,7 @@ export default function Dashboard() {
 
   const [quickQuery, setQuickQuery] = useState('')
   const [myRequests, setMyRequests] = useState([])
+  const [recommendations, setRecommendations] = useState([])
   const [loadingReqs, setLoadingReqs] = useState(true)
 
   const fetchMyRequests = useCallback(async () => {
@@ -62,6 +64,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchMyRequests()
+    api
+      .get('/music/recommendations?limit=4')
+      .then(({ data }) => setRecommendations(data?.data || []))
+      .catch(() => setRecommendations([]))
   }, [fetchMyRequests])
 
   useEffect(() => {
@@ -377,6 +383,65 @@ export default function Dashboard() {
             )}
           </Card>
         </section>
+
+        {/* Frequently Played Recommendations */}
+        {recommendations.length > 0 && (
+          <Card padding="p-6 sm:p-8" className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <TrendingUp className="w-5 h-5 text-[var(--color-iris-blue)]" />
+                <div>
+                  <h2 className="pm-subheading">Sering Diputar di Kampus</h2>
+                  <p className="text-[13px] text-[var(--text-graphite)]">
+                    Lagu terpopuler berdasarkan riwayat pemutaran kampus
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/request"
+                className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--color-iris-blue)] hover:underline"
+              >
+                Ajukan
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {recommendations.map((track) => (
+                <Link
+                  key={track.video_id}
+                  to={`/request?q=${encodeURIComponent(track.title)}`}
+                  className="p-4 rounded-[var(--radius-cards-sm)] bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] transition-colors flex flex-col gap-3"
+                >
+                  <div className="flex items-center gap-3">
+                    {track.thumbnail ? (
+                      <img
+                        src={track.thumbnail}
+                        alt={track.title}
+                        className="w-12 h-12 rounded-xl object-cover flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-[var(--color-powder-blue)] flex items-center justify-center flex-shrink-0">
+                        <Music2 className="w-5 h-5 text-[var(--color-iris-blue)]" />
+                      </div>
+                    )}
+                    <span className="px-2.5 py-0.5 rounded-[var(--radius-tags)] bg-[var(--color-powder-blue)] text-[var(--text-ink)] text-[11px] font-medium">
+                      Diputar {track.play_count}×
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-medium text-[var(--text-ink)] pm-line-clamp-2 leading-snug">
+                      {track.title}
+                    </p>
+                    <p className="text-[12px] text-[var(--text-graphite)] truncate mt-0.5">
+                      {track.channel}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </Card>
+        )}
       </div>
     </Layout>
   )

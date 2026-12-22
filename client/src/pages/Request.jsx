@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { TrendingUp } from 'lucide-react'
 import api from '../lib/api'
 import { useAuth, useSocket } from '../hooks/useSocket'
 import { useQuota } from '../hooks/useQuota'
@@ -41,8 +42,16 @@ export default function RequestPage() {
   const [searchError, setSearchError] = useState('')
   const [requestingId, setRequestingId] = useState(null)
   const [feedback, setFeedback] = useState({ type: '', text: '' })
+  const [recommendations, setRecommendations] = useState([])
   const debounceRef = useRef(null)
   const requestLockRef = useRef(false)
+
+  useEffect(() => {
+    api
+      .get('/music/recommendations?limit=6')
+      .then(({ data }) => setRecommendations(data?.data || []))
+      .catch(() => setRecommendations([]))
+  }, [])
 
   const runSearch = useCallback(async (rawTerm) => {
     const clean = rawTerm.trim()
@@ -220,6 +229,37 @@ export default function RequestPage() {
           error={queueError}
           onRetry={refreshPublicState}
         />
+
+        {recommendations.length > 0 && (
+          <Card padding="p-0" className="overflow-hidden border border-[var(--border-hairline)]">
+            <div className="px-6 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-[var(--color-iris-blue)]" />
+                <h2 className="text-[16px] font-medium text-[var(--text-ink)]">
+                  Sering Diputar di Kampus
+                </h2>
+              </div>
+              <span className="text-[12px] px-2.5 py-0.5 rounded-[var(--radius-tags)] bg-[var(--color-powder-blue)] text-[var(--text-ink)] font-medium">
+                Top {recommendations.length}
+              </span>
+            </div>
+
+            <ul className="divide-y divide-[var(--border-hairline)]">
+              {recommendations.map((track) => (
+                <TrackItem
+                  key={track.video_id}
+                  track={{
+                    ...track,
+                    channel: `${track.channel} · Diputar ${track.play_count}×`,
+                  }}
+                  onRequest={handleRequest}
+                  requesting={requestingId === track.video_id}
+                  disabled={(quota ? !quota.request_open : false) || Boolean(requestingId)}
+                />
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
     </Layout>
   )
