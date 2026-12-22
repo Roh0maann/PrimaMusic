@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Search, Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import api from '../../lib/api'
 import AdminLayout from './AdminLayout'
 import Card from '../../components/Card'
@@ -77,97 +77,99 @@ export default function Playlist() {
 
   return (
     <AdminLayout>
-      <div className="space-y-4">
+      <div className="space-y-6">
         {feedback && (
-          <div className="px-4 py-3 rounded-[var(--radius-md)] bg-[var(--status-success-bg)] border border-[var(--status-success)]/35 text-[var(--status-success)] text-sm">
+          <div className="px-5 py-3.5 rounded-[var(--radius-cards-sm)] bg-[var(--color-mint-wash)] text-[var(--text-ink)] text-[14px]">
             {feedback}
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Card className="lg:col-span-5 space-y-4 h-fit">
-            <h1 className="font-semibold text-sm sm:text-base text-[var(--text-primary)]">
-              Tambah Lagu Cadangan (Campus Playlist)
-            </h1>
-            <form onSubmit={handleSearch} className="flex gap-2">
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari lagu YouTube..."
-                className="pm-touch flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] px-3 py-2 text-sm text-[var(--text-primary)]"
-              />
-              <Button type="submit" size="sm" disabled={searching}>
-                <Search className="w-4 h-4" /> Cari
-              </Button>
-            </form>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 space-y-4">
+            <h1 className="pm-heading">Tambah Lagu Cadangan</h1>
+            <Card className="space-y-4">
+              <form onSubmit={handleSearch} className="flex gap-2">
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Cari lagu YouTube..."
+                  className="flex-1 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:border-[var(--color-iris-blue)] rounded-[var(--radius-inputs)] px-4 py-2.5 text-[14px] text-[var(--text-ink)] placeholder-[var(--text-fog)] focus:outline-none transition-colors"
+                />
+                <Button type="submit" size="sm" disabled={searching}>
+                  Cari
+                </Button>
+              </form>
 
-            {searching ? (
-              <EmptyState variant="loading" title="Mencari..." />
-            ) : results.length > 0 ? (
-              <ul className="divide-y divide-[var(--border-subtle)] max-h-80 overflow-y-auto">
-                {results.map((t) => (
-                  <TrackItem
-                    key={t.video_id}
-                    track={t}
-                    actionSlot={
-                      <Button variant="secondary" size="sm" onClick={() => handleAdd(t)}>
-                        <Plus className="w-3.5 h-3.5" /> Tambah
-                      </Button>
-                    }
-                  />
-                ))}
-              </ul>
-            ) : null}
-          </Card>
+              {searching ? (
+                <EmptyState variant="loading" title="Mencari..." />
+              ) : results.length > 0 ? (
+                <ul className="divide-y divide-[var(--border-hairline)] max-h-80 overflow-y-auto -mx-2">
+                  {results.map((t) => (
+                    <TrackItem
+                      key={t.video_id}
+                      track={t}
+                      actionSlot={
+                        <Button variant="primary" size="sm" onClick={() => handleAdd(t)}>
+                          Tambah
+                        </Button>
+                      }
+                    />
+                  ))}
+                </ul>
+              ) : null}
+            </Card>
+          </div>
 
-          <Card padding="p-0" className="lg:col-span-7 overflow-hidden">
-            <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
-              <h2 className="font-semibold text-sm sm:text-base text-[var(--text-primary)]">
-                Daftar Campus Playlist
-              </h2>
-              <span className="text-xs text-[var(--text-muted)]">{playlist.length} lagu</span>
+          <div className="lg:col-span-7 space-y-4">
+            <div className="flex items-baseline justify-between">
+              <h2 className="pm-heading">Daftar Campus Playlist</h2>
+              <span className="text-[13px] font-medium px-3 py-1 rounded-[var(--radius-tags)] bg-[var(--color-lavender-wash)] text-[var(--text-ink)]">
+                {playlist.length} lagu
+              </span>
             </div>
 
-            {loading ? (
-              <EmptyState variant="loading" title="Memuat playlist..." />
-            ) : error ? (
-              <EmptyState variant="error" title="Gagal memuat" description={error} onRetry={fetchPlaylist} />
-            ) : playlist.length === 0 ? (
-              <EmptyState variant="empty" title="Campus Playlist kosong" />
-            ) : (
-              <div className="divide-y divide-[var(--border-subtle)]">
-                {playlist.map((item) => (
-                  <div key={item._id} className="p-4 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[var(--text-primary)] pm-line-clamp-2">
-                        {item.track_id?.title}
-                      </p>
-                      <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
-                        {item.track_id?.channel}
-                      </p>
+            <Card padding="p-4 sm:p-6" className="overflow-hidden">
+              {loading ? (
+                <EmptyState variant="loading" title="Memuat playlist..." />
+              ) : error ? (
+                <EmptyState variant="error" title="Gagal memuat" description={error} onRetry={fetchPlaylist} />
+              ) : playlist.length === 0 ? (
+                <EmptyState variant="empty" title="Campus Playlist kosong" />
+              ) : (
+                <div className="divide-y divide-[var(--border-hairline)]">
+                  {playlist.map((item) => (
+                    <div key={item._id} className="py-3.5 px-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[15px] font-medium text-[var(--text-ink)] pm-line-clamp-2">
+                          {item.track_id?.title}
+                        </p>
+                        <p className="text-[13px] text-[var(--text-graphite)] truncate mt-0.5">
+                          {item.track_id?.channel}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <Button
+                          variant={item.active ? 'primary' : 'secondary'}
+                          size="sm"
+                          onClick={() => handleToggle(item)}
+                        >
+                          {item.active ? 'Aktif' : 'Nonaktif'}
+                        </Button>
+                        <button
+                          onClick={() => handleDelete(item._id)}
+                          aria-label="Hapus item playlist"
+                          className="w-8 h-8 flex items-center justify-center rounded-[var(--radius-pill)] hover:bg-[var(--status-danger-bg)] text-[var(--status-danger)] cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <Button
-                        variant={item.active ? 'primary' : 'secondary'}
-                        size="sm"
-                        onClick={() => handleToggle(item)}
-                      >
-                        {item.active ? 'Aktif' : 'Nonaktif'}
-                      </Button>
-                      <button
-                        onClick={() => handleDelete(item._id)}
-                        aria-label="Hapus item playlist"
-                        className="pm-touch flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
         </div>
       </div>
     </AdminLayout>

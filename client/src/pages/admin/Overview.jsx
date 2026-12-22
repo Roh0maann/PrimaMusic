@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { Play, Pause, SkipForward, RotateCw, PlaySquare, CheckSquare, ListOrdered } from 'lucide-react'
+import { Play, Pause, SkipForward, RotateCw } from 'lucide-react'
 import api from '../../lib/api'
 import { useSocket } from '../../hooks/useSocket'
 import AdminLayout from './AdminLayout'
@@ -43,43 +43,45 @@ export default function Overview() {
 
   return (
     <AdminLayout>
-      <div className="space-y-5">
+      <div className="space-y-8">
         {error && (
-          <div className="px-4 py-3 rounded-[var(--radius-md)] bg-[var(--status-danger-bg)] border border-[var(--status-danger)]/35 text-[var(--status-danger)] text-sm">
+          <div className="px-5 py-3.5 rounded-[var(--radius-cards-sm)] bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-[14px]">
             {error}
           </div>
         )}
 
-        <NowPlaying playerState={playerState} />
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="flex items-center justify-between gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div
+            className="rounded-[var(--radius-cards)] p-7 flex items-center justify-between gap-3"
+            style={{ backgroundColor: 'var(--color-solar-wash)' }}
+          >
             <div>
-              <p className="text-xs text-[var(--text-muted)]">Request Menunggu</p>
-              <p className="text-2xl font-bold text-[var(--status-warning)]">{pendingCount}</p>
+              <p className="text-[13px] text-[var(--text-graphite)]">Request Menunggu</p>
+              <p className="pm-heading-lg mt-0.5 text-[var(--text-ink)]">{pendingCount}</p>
             </div>
             <Link to="/admin/moderation">
-              <Button variant="secondary" size="sm">
-                <CheckSquare className="w-4 h-4" />
+              <Button variant="primary" size="sm">
                 Moderasi
               </Button>
             </Link>
-          </Card>
+          </div>
 
-          <Card className="flex items-center justify-between gap-3">
+          <div
+            className="rounded-[var(--radius-cards)] p-7 flex items-center justify-between gap-3"
+            style={{ backgroundColor: 'var(--color-powder-blue)' }}
+          >
             <div>
-              <p className="text-xs text-[var(--text-muted)]">Lagu dalam Antrean</p>
-              <p className="text-2xl font-bold text-[var(--accent-primary)]">{queue.length}</p>
+              <p className="text-[13px] text-[var(--text-graphite)]">Lagu dalam Antrean</p>
+              <p className="pm-heading-lg mt-0.5 text-[var(--text-ink)]">{queue.length}</p>
             </div>
             <Link to="/admin/queue">
               <Button variant="secondary" size="sm">
-                <ListOrdered className="w-4 h-4" />
                 Kelola
               </Button>
             </Link>
-          </Card>
+          </div>
 
-          <Card className="flex flex-wrap items-center justify-between gap-2">
+          <Card padding="p-6" className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5">
               {playerState?.status === 'PAUSED' ? (
                 <Button size="sm" onClick={() => handleControl('resume')}>
@@ -99,6 +101,7 @@ export default function Overview() {
                 size="sm"
                 onClick={() => handleControl('pause')}
                 disabled={playerState?.status !== 'PLAYING'}
+                aria-label="Pause"
               >
                 <Pause className="w-3.5 h-3.5" />
               </Button>
@@ -107,17 +110,20 @@ export default function Overview() {
                 size="sm"
                 onClick={() => handleControl('skip')}
                 disabled={playerState?.status === 'IDLE'}
+                aria-label="Skip"
               >
                 <SkipForward className="w-3.5 h-3.5" />
               </Button>
             </div>
             <Link to="/player">
               <Button variant="secondary" size="sm">
-                <PlaySquare className="w-4 h-4" /> Buka Player
+                Buka Player
               </Button>
             </Link>
           </Card>
         </div>
+
+        <NowPlaying playerState={playerState} showWhenIdle />
 
         <QueueList
           queue={queue}

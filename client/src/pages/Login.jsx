@@ -1,16 +1,24 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { Music, ArrowLeft } from 'lucide-react'
+import { useNavigate, Link, Navigate } from 'react-router-dom'
+import { Sun, Moon } from 'lucide-react'
 import api from '../lib/api'
-import { useAuth } from '../hooks/useSocket'
+import { useAuth, useTheme } from '../hooks/useSocket'
+import PrimaLogo from '../components/PrimaLogo'
+import Button from '../components/Button'
+import Card from '../components/Card'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { user, login } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
   const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  if (user) {
+    return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/'} replace />
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -27,138 +35,137 @@ export default function Login() {
     }
   }
 
+  const inputCls =
+    'w-full bg-[var(--bg-canvas)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] focus:border-[var(--color-iris-blue)] text-[var(--text-ink)] placeholder-[var(--text-fog)] rounded-[var(--radius-inputs)] px-4 py-3 text-[15px] focus:outline-none transition-colors'
+
   return (
-    <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl space-y-4">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Kembali ke Halaman Publik
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-ink)] flex flex-col">
+      <header className="pm-container h-20 flex items-center justify-between">
+        <Link to="/" className="hover:opacity-85 transition-opacity">
+          <PrimaLogo size="md" />
         </Link>
-
-        <div className="w-full bg-white rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 overflow-hidden">
-          {/* Panel Kiri: Branding & Welcome Back */}
-          <div className="bg-[#F8FAFC] p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-200">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#0066FF] flex items-center justify-center text-white shadow-sm">
-                <Music className="w-6 h-6" />
-              </div>
-              <span className="text-2xl font-bold text-[#0066FF] tracking-tight">
-                PrimaMusic
-              </span>
-            </div>
-
-            <div className="my-12">
-              <h1 className="text-3xl font-bold text-slate-900">Welcome Back!</h1>
-              <p className="text-slate-500 text-sm mt-2 leading-relaxed">
-                Log in to continue your music journey and request your favorite songs.
-              </p>
-            </div>
-
-            <div className="text-xs text-slate-400">
-              Campus Music Request System
-            </div>
-          </div>
-
-          {/* Panel Kanan: Form Login */}
-          <div className="p-10">
-            <h2 className="text-2xl font-bold text-slate-900">Login</h2>
-            <p className="text-sm text-slate-500 mt-1 mb-6">
-              Enter your account details to continue
-            </p>
-
-            {error && (
-              <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label htmlFor="login-email" className="text-xs font-semibold text-slate-700 block mb-1.5">
-                  Email address
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="you@campus.ac.id"
-                  className="w-full bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066FF]/20 focus:border-[#0066FF] transition-all"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="login-password" className="text-xs font-semibold text-slate-700 block mb-1.5">
-                  Password
-                </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  required
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Enter your password"
-                  className="w-full bg-white border border-slate-300 text-slate-900 placeholder-slate-400 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066FF]/20 focus:border-[#0066FF] transition-all"
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-slate-300 text-[#0066FF] focus:ring-[#0066FF]"
-                  />
-                  Remember me
-                </label>
-                <span className="text-[#0066FF] hover:underline cursor-pointer font-medium">
-                  Forgot password?
-                </span>
-              </div>
-
-              <button
-                id="login-submit"
-                type="submit"
-                disabled={loading}
-                className="w-full bg-[#0066FF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition-all duration-200 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed mt-2"
-              >
-                {loading ? 'Logging in...' : 'Log In'}
-              </button>
-            </form>
-
-            {/* Divider "or" + Tombol Google */}
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200" />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="bg-white px-3 text-slate-400">or</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setError('Login Google belum diaktifkan di backend.')}
-              className="w-full border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2.5 rounded-xl text-sm flex items-center justify-center gap-2.5 transition-colors"
-            >
-              <span className="font-bold text-[#0066FF]">G</span>
-              Continue with Google
-            </button>
-
-            <div className="mt-6 text-center text-xs text-slate-500">
-              Belum punya akun?{' '}
-              <Link to="/register" className="text-[#0066FF] hover:underline font-semibold">
-                Daftar di sini
-              </Link>
-            </div>
-          </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="w-10 h-10 rounded-[var(--radius-pill)] bg-[var(--bg-card)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--text-ink)] cursor-pointer"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+          <Link
+            to="/"
+            className="text-[14px] font-medium text-[var(--text-graphite)] hover:text-[var(--text-ink)] transition-colors"
+          >
+            Beranda
+          </Link>
         </div>
-      </div>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center px-4 py-10">
+        <Card padding="p-8 sm:p-10" className="w-full max-w-[440px] space-y-6">
+          <div className="space-y-1.5">
+            <h1 className="pm-heading">Selamat datang kembali</h1>
+            <p className="text-[15px] text-[var(--text-graphite)]">
+              Masuk untuk mengajukan lagu favoritmu di kampus.
+            </p>
+          </div>
+
+          {error && (
+            <div className="px-4 py-3 rounded-[var(--radius-cards-sm)] bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-[14px]">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="login-email"
+                className="text-[13px] font-medium text-[var(--text-ink)] block mb-1.5"
+              >
+                Alamat Email
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="you@campus.ac.id"
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="login-password"
+                className="text-[13px] font-medium text-[var(--text-ink)] block mb-1.5"
+              >
+                Kata Sandi
+              </label>
+              <input
+                id="login-password"
+                type="password"
+                required
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="Masukkan kata sandi"
+                className={inputCls}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-[13px] pt-1">
+              <label className="flex items-center gap-2 text-[var(--text-graphite)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="rounded border-[var(--border-hairline)] accent-[var(--color-iris-blue)]"
+                />
+                Ingat saya
+              </label>
+              <span className="text-[var(--color-iris-blue)]">Lupa kata sandi?</span>
+            </div>
+
+            <Button
+              id="login-submit"
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={loading}
+              className="w-full mt-2"
+            >
+              {loading ? 'Memproses...' : 'Masuk'}
+            </Button>
+          </form>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-[var(--border-hairline)]" />
+            </div>
+            <div className="relative flex justify-center text-[13px]">
+              <span className="bg-[var(--bg-card)] px-3 text-[var(--text-fog)]">atau</span>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            onClick={() => setError('Login Google belum diaktifkan di backend.')}
+            className="w-full"
+          >
+            Lanjutkan dengan Google
+          </Button>
+
+          <p className="text-center text-[14px] text-[var(--text-graphite)]">
+            Belum punya akun?{' '}
+            <Link to="/register" className="text-[var(--color-iris-blue)] hover:underline">
+              Daftar di sini
+            </Link>
+          </p>
+        </Card>
+      </main>
     </div>
   )
 }

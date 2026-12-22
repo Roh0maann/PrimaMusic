@@ -1,4 +1,4 @@
-import { Loader2, AlertCircle, Inbox } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import Button from './Button'
 
 export default function EmptyState({
@@ -9,23 +9,22 @@ export default function EmptyState({
 }) {
   if (variant === 'loading') {
     return (
-      <div className="flex flex-col items-center justify-center py-8 px-4 text-center text-[var(--text-muted)] gap-2.5">
-        <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-primary)]" />
-        <p className="text-sm">{title || 'Memuat data...'}</p>
+      <div className="flex flex-col items-center justify-center py-10 px-4 text-center text-[var(--text-graphite)] gap-2.5">
+        <Loader2 className="w-5 h-5 animate-spin text-[var(--color-iris-blue)]" strokeWidth={1.75} />
+        <p className="text-[14px]">{title || 'Memuat data...'}</p>
       </div>
     )
   }
 
   if (variant === 'error') {
     return (
-      <div className="flex flex-col items-center justify-center py-8 px-4 text-center gap-3">
-        <AlertCircle className="w-7 h-7 text-[var(--status-danger)]" />
+      <div className="flex flex-col items-center justify-center py-10 px-4 text-center gap-3">
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-[var(--text-primary)]">
+          <p className="text-[15px] font-medium text-[var(--text-ink)]">
             {title || 'Terjadi kesalahan'}
           </p>
           {description && (
-            <p className="text-xs text-[var(--text-muted)] max-w-sm">{description}</p>
+            <p className="text-[13px] text-[var(--text-fog)] max-w-sm">{description}</p>
           )}
         </div>
         {onRetry && (
@@ -38,12 +37,11 @@ export default function EmptyState({
   }
 
   return (
-    <div className="flex flex-col items-center justify-center py-8 px-4 text-center text-[var(--text-muted)] gap-2">
-      <Inbox className="w-6 h-6 opacity-60" />
-      <p className="text-sm font-medium text-[var(--text-secondary)]">
+    <div className="flex flex-col items-center justify-center py-10 px-4 text-center text-[var(--text-fog)] gap-1.5">
+      <p className="text-[15px] font-medium text-[var(--text-ink)]">
         {title || 'Belum ada data'}
       </p>
-      {description && <p className="text-xs max-w-sm">{description}</p>}
+      {description && <p className="text-[13px] text-[var(--text-graphite)] max-w-sm">{description}</p>}
     </div>
   )
 }

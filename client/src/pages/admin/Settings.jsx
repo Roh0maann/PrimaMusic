@@ -62,161 +62,170 @@ export default function Settings() {
     }))
   }
 
+  const fieldCls =
+    'w-full bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:border-[var(--color-iris-blue)] rounded-[var(--radius-inputs)] px-4 py-2.5 text-[14px] text-[var(--text-ink)] focus:outline-none transition-colors'
+
   return (
     <AdminLayout>
-      <Card>
-        {loading ? (
-          <EmptyState variant="loading" title="Memuat pengaturan..." />
-        ) : error && !settings ? (
-          <EmptyState variant="error" title="Gagal memuat" description={error} onRetry={fetchSettings} />
-        ) : settings ? (
-          <form onSubmit={handleSave} className="space-y-5">
-            <h1 className="font-semibold text-base sm:text-lg text-[var(--text-primary)]">
-              Pengaturan Kuota, Moderasi, & Jadwal
-            </h1>
+      <div className="space-y-6">
+        <h1 className="pm-heading">Pengaturan Kuota, Moderasi, & Jadwal</h1>
 
-            {feedback && (
-              <div className="px-4 py-3 rounded-[var(--radius-md)] bg-[var(--status-success-bg)] border border-[var(--status-success)]/35 text-[var(--status-success)] text-sm">
-                {feedback}
-              </div>
-            )}
-            {error && (
-              <div className="px-4 py-3 rounded-[var(--radius-md)] bg-[var(--status-danger-bg)] border border-[var(--status-danger)]/35 text-[var(--status-danger)] text-sm">
-                {error}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                ['guest_request_limit', 'Kuota Harian Guest'],
-                ['student_request_limit', 'Kuota Harian Mahasiswa'],
-                ['guest_cooldown_minutes', 'Cooldown Guest (menit)'],
-                ['student_cooldown_minutes', 'Cooldown Mahasiswa (menit)'],
-                ['recently_played_minutes', 'Recently Played (menit)'],
-                ['max_track_duration_seconds', 'Durasi Maksimal (detik)'],
-                ['max_queue_length', 'Panjang Antrean Maksimal'],
-              ].map(([key, label]) => (
-                <div key={key}>
-                  <label className="text-xs text-[var(--text-muted)] block mb-1">{label}</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={settings[key] ?? 0}
-                    onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
-                    className="pm-touch w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] px-3 py-2 text-sm text-[var(--text-primary)]"
-                  />
+        <Card padding="p-6 sm:p-10">
+          {loading ? (
+            <EmptyState variant="loading" title="Memuat pengaturan..." />
+          ) : error && !settings ? (
+            <EmptyState variant="error" title="Gagal memuat" description={error} onRetry={fetchSettings} />
+          ) : settings ? (
+            <form onSubmit={handleSave} className="space-y-6">
+              {feedback && (
+                <div className="px-5 py-3.5 rounded-[var(--radius-cards-sm)] bg-[var(--color-mint-wash)] text-[var(--text-ink)] text-[14px]">
+                  {feedback}
                 </div>
-              ))}
+              )}
+              {error && (
+                <div className="px-5 py-3.5 rounded-[var(--radius-cards-sm)] bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-[14px]">
+                  {error}
+                </div>
+              )}
 
-              <div>
-                <label className="text-xs text-[var(--text-muted)] block mb-1">Moderation Mode</label>
-                <select
-                  value={settings.moderation_mode}
-                  onChange={(e) => setSettings({ ...settings, moderation_mode: e.target.value })}
-                  className="pm-touch w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] px-3 py-2 text-sm text-[var(--text-primary)]"
-                >
-                  <option value="HYBRID">HYBRID</option>
-                  <option value="STRICT">STRICT</option>
-                  <option value="AUTO">AUTO</option>
-                </select>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[
+                  ['guest_request_limit', 'Kuota Harian Guest'],
+                  ['student_request_limit', 'Kuota Harian Mahasiswa'],
+                  ['guest_cooldown_minutes', 'Cooldown Guest (menit)'],
+                  ['student_cooldown_minutes', 'Cooldown Mahasiswa (menit)'],
+                  ['recently_played_minutes', 'Recently Played (menit)'],
+                  ['max_track_duration_seconds', 'Durasi Maksimal (detik)'],
+                  ['max_queue_length', 'Panjang Antrean Maksimal'],
+                ].map(([key, label]) => (
+                  <div key={key}>
+                    <label className="text-[13px] font-medium text-[var(--text-graphite)] block mb-1.5">
+                      {label}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={settings[key] ?? 0}
+                      onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                      className={fieldCls}
+                    />
+                  </div>
+                ))}
 
-              <div>
-                <label className="text-xs text-[var(--text-muted)] block mb-1">
-                  Age-Restricted (18+) Policy
-                </label>
-                <select
-                  value={settings.age_restricted_policy}
-                  onChange={(e) =>
-                    setSettings({ ...settings, age_restricted_policy: e.target.value })
-                  }
-                  className="pm-touch w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] px-3 py-2 text-sm text-[var(--text-primary)]"
-                >
-                  <option value="MANUAL_REVIEW">MANUAL_REVIEW</option>
-                  <option value="AUTO_REJECT">AUTO_REJECT</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs text-[var(--text-muted)] block mb-1">Status Request</label>
-                <select
-                  value={settings.request_status}
-                  onChange={(e) => setSettings({ ...settings, request_status: e.target.value })}
-                  className="pm-touch w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] px-3 py-2 text-sm text-[var(--text-primary)]"
-                >
-                  <option value="OPEN">OPEN</option>
-                  <option value="CLOSED">CLOSED</option>
-                  <option value="SCHEDULED">SCHEDULED</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Jadwal Operasional (WITA)
-                </h2>
-                <Button variant="secondary" size="sm" onClick={addSlot}>
-                  + Tambah Slot
-                </Button>
-              </div>
-
-              {(settings.schedule || []).map((slot, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2">
+                <div>
+                  <label className="text-[13px] font-medium text-[var(--text-graphite)] block mb-1.5">
+                    Moderation Mode
+                  </label>
                   <select
-                    value={slot.day}
-                    onChange={(e) => {
-                      const next = [...settings.schedule]
-                      next[i] = { ...next[i], day: e.target.value }
-                      setSettings({ ...settings, schedule: next })
-                    }}
-                    className="pm-touch bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-[var(--radius-sm)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                    value={settings.moderation_mode}
+                    onChange={(e) => setSettings({ ...settings, moderation_mode: e.target.value })}
+                    className={fieldCls}
                   >
-                    {DAYS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
+                    <option value="HYBRID">HYBRID</option>
+                    <option value="STRICT">STRICT</option>
+                    <option value="AUTO">AUTO</option>
                   </select>
-                  <input
-                    type="time"
-                    value={slot.start_time}
-                    onChange={(e) => {
-                      const next = [...settings.schedule]
-                      next[i] = { ...next[i], start_time: e.target.value }
-                      setSettings({ ...settings, schedule: next })
-                    }}
-                    className="pm-touch bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-sm)] px-3 py-2 text-xs text-[var(--text-primary)]"
-                  />
-                  <span className="text-xs text-[var(--text-muted)]">s/d</span>
-                  <input
-                    type="time"
-                    value={slot.end_time}
-                    onChange={(e) => {
-                      const next = [...settings.schedule]
-                      next[i] = { ...next[i], end_time: e.target.value }
-                      setSettings({ ...settings, schedule: next })
-                    }}
-                    className="pm-touch bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-sm)] px-3 py-2 text-xs text-[var(--text-primary)]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = settings.schedule.filter((_, idx) => idx !== i)
-                      setSettings({ ...settings, schedule: next })
-                    }}
-                    className="pm-touch flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
-              ))}
-            </div>
 
-            <Button type="submit">Simpan Pengaturan</Button>
-          </form>
-        ) : null}
-      </Card>
+                <div>
+                  <label className="text-[13px] font-medium text-[var(--text-graphite)] block mb-1.5">
+                    Age-Restricted (18+) Policy
+                  </label>
+                  <select
+                    value={settings.age_restricted_policy}
+                    onChange={(e) =>
+                      setSettings({ ...settings, age_restricted_policy: e.target.value })
+                    }
+                    className={fieldCls}
+                  >
+                    <option value="MANUAL_REVIEW">MANUAL_REVIEW</option>
+                    <option value="AUTO_REJECT">AUTO_REJECT</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[13px] font-medium text-[var(--text-graphite)] block mb-1.5">
+                    Status Request
+                  </label>
+                  <select
+                    value={settings.request_status}
+                    onChange={(e) => setSettings({ ...settings, request_status: e.target.value })}
+                    className={fieldCls}
+                  >
+                    <option value="OPEN">OPEN</option>
+                    <option value="CLOSED">CLOSED</option>
+                    <option value="SCHEDULED">SCHEDULED</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-4 border-t border-[var(--border-hairline)]">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[15px] font-medium text-[var(--text-ink)]">
+                    Jadwal Operasional (WITA)
+                  </h2>
+                  <Button variant="secondary" size="sm" onClick={addSlot}>
+                    Tambah Slot
+                  </Button>
+                </div>
+
+                {(settings.schedule || []).map((slot, i) => (
+                  <div key={i} className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={slot.day}
+                      onChange={(e) => {
+                        const next = [...settings.schedule]
+                        next[i] = { ...next[i], day: e.target.value }
+                        setSettings({ ...settings, schedule: next })
+                      }}
+                      className="bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[var(--radius-inputs)] px-3.5 py-2 text-[13px] text-[var(--text-ink)] focus:outline-none"
+                    >
+                      {DAYS.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="time"
+                      value={slot.start_time}
+                      onChange={(e) => {
+                        const next = [...settings.schedule]
+                        next[i] = { ...next[i], start_time: e.target.value }
+                        setSettings({ ...settings, schedule: next })
+                      }}
+                      className="bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[var(--radius-inputs)] px-3.5 py-2 text-[13px] text-[var(--text-ink)] focus:outline-none"
+                    />
+                    <span className="text-[13px] text-[var(--text-graphite)]">s/d</span>
+                    <input
+                      type="time"
+                      value={slot.end_time}
+                      onChange={(e) => {
+                        const next = [...settings.schedule]
+                        next[i] = { ...next[i], end_time: e.target.value }
+                        setSettings({ ...settings, schedule: next })
+                      }}
+                      className="bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-[var(--radius-inputs)] px-3.5 py-2 text-[13px] text-[var(--text-ink)] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = settings.schedule.filter((_, idx) => idx !== i)
+                        setSettings({ ...settings, schedule: next })
+                      }}
+                      className="w-8 h-8 flex items-center justify-center rounded-[var(--radius-pill)] hover:bg-[var(--status-danger-bg)] text-[var(--status-danger)] cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <Button type="submit">Simpan Pengaturan</Button>
+            </form>
+          ) : null}
+        </Card>
+      </div>
     </AdminLayout>
   )
 }

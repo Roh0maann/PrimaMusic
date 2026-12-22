@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Disc3, Clock, Pause, Radio } from 'lucide-react'
+import { Disc3 } from 'lucide-react'
 import Card from './Card'
 import { formatDurationSeconds } from '../lib/format'
 
-export default function NowPlaying({ playerState }) {
+export default function NowPlaying({ playerState, showWhenIdle = false }) {
   const track = playerState?.track || null
   const status = playerState?.status || 'IDLE'
   const isPlaying = status === 'PLAYING'
@@ -20,109 +20,100 @@ export default function NowPlaying({ playerState }) {
     return () => clearInterval(timer)
   }, [playerState?.elapsed_seconds, isPlaying, track])
 
-  return (
-    <Card className="relative overflow-hidden bg-gradient-to-br from-violet-900/50 via-purple-900/30 to-fuchsia-900/30">
-      {track?.thumbnail && (
-        <div
-          className="absolute inset-0 opacity-20 blur-2xl scale-110 pointer-events-none"
-          style={{
-            backgroundImage: `url(${track.thumbnail})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
-        />
-      )}
-      <div className="relative flex items-center gap-4">
-        <div className="relative flex-shrink-0">
-          {track?.thumbnail ? (
-            <img
-              src={track.thumbnail}
-              alt={track.title}
-              className={`w-20 h-20 sm:w-24 sm:h-24 rounded-[var(--radius-md)] object-cover shadow-lg ${
-                isPlaying ? 'ring-2 ring-[var(--status-success)]/60' : ''
-              }`}
-            />
-          ) : (
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-[var(--radius-md)] bg-[var(--accent-soft)] flex items-center justify-center shadow-lg">
-              <Disc3 className="w-10 h-10 text-[var(--text-muted)]" />
-            </div>
-          )}
-          {track && (
-            <span
-              className={`absolute -top-1.5 -right-1.5 flex items-center gap-1 text-white text-[10px] font-bold px-2 py-0.5 rounded-[var(--radius-full)] shadow-md ${
-                isPlaying ? 'bg-[var(--status-success)]' : 'bg-[var(--status-warning)]'
-              }`}
-            >
-              {isPlaying ? (
-                <>
-                  <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
-                  LIVE
-                </>
-              ) : (
-                <>
-                  <Pause className="w-2.5 h-2.5" />
-                  PAUSED
-                </>
-              )}
-            </span>
-          )}
-        </div>
+  if (!track && !showWhenIdle) {
+    return null
+  }
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <Radio className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
-            <p className="text-xs text-[var(--accent-secondary)] font-semibold uppercase tracking-wider">
-              Now Playing
-            </p>
-            {playerState?.source === 'PLAYLIST' && track && (
-              <span className="text-[10px] px-2 py-0.5 rounded-[var(--radius-full)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">
+  return (
+    <Card id="live-stage" padding="p-6 sm:p-10" className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[14px] font-medium text-[var(--text-graphite)]">
+          Sedang Diputar di Kampus
+        </span>
+
+        {track && (
+          <div className="flex items-center gap-2">
+            {playerState?.source === 'PLAYLIST' && (
+              <span className="text-[12px] font-medium px-3 py-1 rounded-[var(--radius-tags)] bg-[var(--color-lavender-wash)] text-[var(--text-ink)]">
                 Campus Playlist
               </span>
             )}
+            <span
+              className={`inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1 rounded-[var(--radius-tags)] text-[var(--text-ink)] ${
+                isPlaying ? 'bg-[var(--color-mint-wash)]' : 'bg-[var(--color-solar-wash)]'
+              }`}
+            >
+              {isPlaying && (
+                <span className="w-2 h-2 rounded-full bg-[var(--color-iris-blue)] animate-pulse" />
+              )}
+              {isPlaying ? 'LIVE' : isPaused ? 'PAUSED' : 'IDLE'}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {track ? (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center">
+          <div className="md:col-span-5">
+            <div className="pm-iris-frame">
+              {track.thumbnail ? (
+                <div className="aspect-video md:aspect-square overflow-hidden rounded-[24px] bg-[var(--bg-subtle)]">
+                  <img
+                    src={track.thumbnail}
+                    alt={track.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="aspect-video md:aspect-square rounded-[24px] bg-[var(--color-powder-blue)] flex items-center justify-center">
+                  <Disc3 className="w-14 h-14 text-[var(--color-iris-blue)]" strokeWidth={1.5} />
+                </div>
+              )}
+            </div>
           </div>
 
-          {track ? (
-            <>
-              <h1 className="text-base sm:text-xl font-bold text-[var(--text-primary)] pm-line-clamp-2 leading-tight">
-                {track.title}
-              </h1>
-              <p className="text-[var(--text-secondary)] text-xs sm:text-sm truncate mt-0.5">
-                {track.channel}
-              </p>
-              <div className="flex flex-wrap items-center gap-3 mt-2 text-[var(--text-muted)] text-xs">
-                <span className="flex items-center gap-1 font-mono">
-                  <Clock className="w-3 h-3" />
-                  {formatDurationSeconds(elapsed)} / {formatDurationSeconds(track.duration)}
-                </span>
-                {playerState?.requested_by && <span>Diminta oleh: {playerState.requested_by}</span>}
+          <div className="md:col-span-7 space-y-4 min-w-0">
+            <h2 className="pm-heading pm-line-clamp-2">{track.title}</h2>
+
+            <div className="space-y-1 text-[16px] text-[var(--text-graphite)]">
+              <p className="truncate">{track.channel}</p>
+              {playerState?.requested_by && (
+                <p className="text-[14px] text-[var(--text-fog)]">
+                  Diminta oleh{' '}
+                  <span className="text-[var(--color-sky-blue)] font-medium">
+                    {playerState.requested_by}
+                  </span>
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2 pt-2">
+              <div className="flex items-center justify-between text-[13px] font-mono text-[var(--text-fog)]">
+                <span>{formatDurationSeconds(elapsed)}</span>
+                <span>{formatDurationSeconds(track.duration)}</span>
               </div>
+
               {track.duration > 0 && (
-                <div className="w-full h-1.5 bg-[var(--bg-surface)] rounded-[var(--radius-full)] overflow-hidden mt-2.5">
+                <div className="w-full h-2 rounded-[var(--radius-pill)] bg-[var(--color-powder-blue)] overflow-hidden">
                   <div
-                    className={`h-full transition-all duration-500 ${
-                      isPaused
-                        ? 'bg-[var(--status-warning)]'
-                        : 'bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-secondary)]'
-                    }`}
+                    className="h-full rounded-[var(--radius-pill)] bg-[var(--color-sky-blue)] transition-all duration-500"
                     style={{
                       width: `${Math.min(100, Math.round((elapsed / track.duration) * 100))}%`,
                     }}
                   />
                 </div>
               )}
-            </>
-          ) : (
-            <div>
-              <h1 className="text-base sm:text-lg font-bold text-[var(--text-secondary)]">
-                Belum ada lagu diputar
-              </h1>
-              <p className="text-[var(--text-muted)] text-xs sm:text-sm mt-0.5">
-                Cari dan request lagu untuk diputar di speaker kampus
-              </p>
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="py-4 space-y-2">
+          <h2 className="pm-subheading">Belum ada lagu diputar</h2>
+          <p className="text-[16px] text-[var(--text-graphite)]">
+            Cari dan ajukan lagu favoritmu untuk diputar di speaker kampus.
+          </p>
+        </div>
+      )}
     </Card>
   )
 }

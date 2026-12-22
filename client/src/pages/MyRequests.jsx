@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { ClipboardList, Music2, XCircle } from 'lucide-react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { Music2, X } from 'lucide-react'
 import api from '../lib/api'
 import { useAuth, useSocket } from '../hooks/useSocket'
 import { useQuota } from '../hooks/useQuota'
@@ -10,15 +10,15 @@ import QuotaBadge from '../components/QuotaBadge'
 import Toast from '../components/Toast'
 
 const STATUS_CONFIG = {
-  PENDING:      { label: 'Menunggu',      cls: 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning)]/30' },
-  NEEDS_REVIEW: { label: 'Perlu Review',  cls: 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning)]/30' },
-  APPROVED:     { label: 'Disetujui',     cls: 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success)]/30' },
-  QUEUED:       { label: 'Dalam Antrean', cls: 'bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info)]/30' },
-  PLAYING:      { label: 'Diputar',       cls: 'bg-[var(--accent-soft)] text-[var(--accent-secondary)] border-[var(--accent-primary)]/40' },
-  PLAYED:       { label: 'Selesai',       cls: 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)]' },
-  REJECTED:     { label: 'Ditolak',       cls: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger)]/30' },
-  SKIPPED:      { label: 'Diskip',        cls: 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)]' },
-  CANCELLED:    { label: 'Dibatalkan',    cls: 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)]' },
+  PENDING:      { label: 'Menunggu',      cls: 'bg-[var(--color-solar-wash)] text-[var(--text-ink)]' },
+  NEEDS_REVIEW: { label: 'Perlu Review',  cls: 'bg-[var(--color-peach-wash)] text-[var(--text-ink)]' },
+  APPROVED:     { label: 'Disetujui',     cls: 'bg-[var(--color-mint-wash)] text-[var(--text-ink)]' },
+  QUEUED:       { label: 'Dalam Antrean', cls: 'bg-[var(--color-powder-blue)] text-[var(--text-ink)]' },
+  PLAYING:      { label: 'Diputar',       cls: 'bg-[var(--cta-bg)] text-[var(--cta-text)]' },
+  PLAYED:       { label: 'Selesai',       cls: 'bg-[var(--bg-subtle)] text-[var(--text-fog)]' },
+  REJECTED:     { label: 'Ditolak',       cls: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)]' },
+  SKIPPED:      { label: 'Diskip',        cls: 'bg-[var(--bg-subtle)] text-[var(--text-fog)]' },
+  CANCELLED:    { label: 'Dibatalkan',    cls: 'bg-[var(--bg-subtle)] text-[var(--text-fog)]' },
 }
 
 const CANCELLABLE_STATUSES = ['PENDING', 'NEEDS_REVIEW', 'APPROVED', 'QUEUED']
@@ -32,6 +32,7 @@ export default function MyRequests() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [cancellingId, setCancellingId] = useState(null)
+  const cancelLockRef = useRef(false)
 
   const fetchMyRequests = useCallback(async () => {
     setError('')
@@ -59,6 +60,8 @@ export default function MyRequests() {
   }, [notifications.length, fetchMyRequests])
 
   const handleCancel = async (id) => {
+    if (cancelLockRef.current) return
+    cancelLockRef.current = true
     setCancellingId(id)
     try {
       await api.delete(`/requests/${id}`)
@@ -66,26 +69,26 @@ export default function MyRequests() {
     } catch (err) {
       setError(err.response?.data?.message || 'Gagal membatalkan request.')
     } finally {
+      cancelLockRef.current = false
       setCancellingId(null)
     }
   }
 
   return (
     <Layout>
-      <div className="space-y-5">
+      <div className="space-y-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="pm-heading-lg">Riwayat & Status Request</h1>
+          <span className="text-[13px] font-medium px-3 py-1 rounded-[var(--radius-tags)] bg-[var(--color-powder-blue)] text-[var(--text-ink)]">
+            {requests.length} item
+          </span>
+        </div>
+
         <Toast notifications={notifications} onDismiss={dismissNotification} />
 
         <QuotaBadge quota={quota} isLoggedIn={Boolean(user)} />
 
-        <Card padding="p-0" className="overflow-hidden">
-          <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center gap-2">
-            <ClipboardList className="w-4 h-4 text-[var(--accent-primary)]" />
-            <h1 className="font-semibold text-[var(--text-primary)] text-sm sm:text-base">
-              Riwayat & Status Request Saya
-            </h1>
-            <span className="ml-auto text-xs text-[var(--text-muted)]">{requests.length} item</span>
-          </div>
-
+        <Card padding="p-4 sm:p-6" className="overflow-hidden">
           {loading ? (
             <EmptyState variant="loading" title="Memuat daftar request..." />
           ) : error ? (
@@ -97,36 +100,36 @@ export default function MyRequests() {
               description="Cari lagu di Beranda lalu tekan Request untuk menambahkannya."
             />
           ) : (
-            <ul className="divide-y divide-[var(--border-subtle)]">
+            <ul className="divide-y divide-[var(--border-hairline)]">
               {requests.map((req) => {
                 const status = STATUS_CONFIG[req.status] || STATUS_CONFIG.PENDING
                 const canCancel = CANCELLABLE_STATUSES.includes(req.status)
                 return (
                   <li
                     key={req._id}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--bg-surface-hover)] transition-colors"
+                    className="flex items-center gap-3.5 px-3 py-3.5 rounded-[var(--radius-cards-sm)] hover:bg-[var(--bg-hover)] transition-colors"
                   >
                     {req.track_id?.thumbnail ? (
                       <img
                         src={req.track_id.thumbnail}
                         alt={req.track_id.title}
-                        className="w-11 h-11 rounded-[var(--radius-sm)] object-cover flex-shrink-0"
+                        className="w-12 h-12 rounded-[14px] object-cover flex-shrink-0 bg-[var(--bg-subtle)]"
                       />
                     ) : (
-                      <div className="w-11 h-11 rounded-[var(--radius-sm)] bg-[var(--accent-soft)] flex items-center justify-center flex-shrink-0">
-                        <Music2 className="w-4 h-4 text-[var(--text-muted)]" />
+                      <div className="w-12 h-12 rounded-[14px] bg-[var(--color-lavender-wash)] flex items-center justify-center flex-shrink-0">
+                        <Music2 className="w-4 h-4 text-[var(--text-ink)]" strokeWidth={1.5} />
                       </div>
                     )}
 
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-[var(--text-primary)] text-sm pm-line-clamp-2 leading-snug">
+                      <p className="font-medium text-[var(--text-ink)] text-[15px] pm-line-clamp-2 leading-snug">
                         {req.track_id?.title}
                       </p>
-                      <p className="text-[var(--text-muted)] text-xs truncate mt-0.5">
+                      <p className="text-[var(--text-graphite)] text-[13px] truncate mt-0.5">
                         {req.track_id?.channel}
                       </p>
                       {req.moderation_reason && req.status === 'REJECTED' && (
-                        <p className="text-[var(--status-danger)] text-xs mt-0.5">
+                        <p className="text-[var(--status-danger)] text-[13px] mt-0.5">
                           Alasan: {req.moderation_reason}
                         </p>
                       )}
@@ -134,7 +137,7 @@ export default function MyRequests() {
 
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <span
-                        className={`text-xs px-2.5 py-1 rounded-[var(--radius-full)] border font-medium ${status.cls}`}
+                        className={`text-[12px] px-3 py-1 rounded-[var(--radius-tags)] font-medium ${status.cls}`}
                       >
                         {status.label}
                       </span>
@@ -144,9 +147,9 @@ export default function MyRequests() {
                           disabled={cancellingId === req._id}
                           aria-label="Batalkan request"
                           title="Batalkan request"
-                          className="pm-touch flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors disabled:opacity-40"
+                          className="w-8 h-8 flex items-center justify-center rounded-[var(--radius-pill)] text-[var(--text-graphite)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors disabled:opacity-40 cursor-pointer"
                         >
-                          <XCircle className="w-4 h-4" />
+                          <X className="w-4 h-4" />
                         </button>
                       )}
                     </div>

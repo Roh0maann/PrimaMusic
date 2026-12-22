@@ -1,23 +1,14 @@
 import { Link, useLocation } from 'react-router-dom'
-import {
-  LayoutDashboard,
-  CheckSquare,
-  ListOrdered,
-  Music2,
-  ShieldBan,
-  Settings,
-  History,
-} from 'lucide-react'
 import Layout from '../../components/Layout'
 
 const ADMIN_LINKS = [
-  { to: '/admin', label: 'Ringkasan', icon: LayoutDashboard, exact: true },
-  { to: '/admin/moderation', label: 'Moderasi', icon: CheckSquare },
-  { to: '/admin/queue', label: 'Antrean', icon: ListOrdered },
-  { to: '/admin/playlist', label: 'Playlist', icon: Music2 },
-  { to: '/admin/blacklist', label: 'Blacklist', icon: ShieldBan },
-  { to: '/admin/settings', label: 'Pengaturan', icon: Settings },
-  { to: '/admin/history', label: 'Riwayat & Audit', icon: History },
+  { to: '/admin', label: 'Ringkasan', exact: true },
+  { to: '/admin/moderation', label: 'Moderasi' },
+  { to: '/admin/queue', label: 'Antrean' },
+  { to: '/admin/playlist', label: 'Playlist' },
+  { to: '/admin/blacklist', label: 'Blacklist' },
+  { to: '/admin/settings', label: 'Pengaturan' },
+  { to: '/admin/history', label: 'Riwayat & Audit' },
 ]
 
 export default function AdminLayout({ children }) {
@@ -25,10 +16,9 @@ export default function AdminLayout({ children }) {
 
   return (
     <Layout>
-      <div className="space-y-5">
-        <nav className="flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-3">
+      <div className="space-y-8">
+        <nav className="flex flex-wrap gap-2">
           {ADMIN_LINKS.map((item) => {
-            const Icon = item.icon
             const active = item.exact
               ? location.pathname === item.to
               : location.pathname.startsWith(item.to)
@@ -36,14 +26,13 @@ export default function AdminLayout({ children }) {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`pm-touch px-3 rounded-[var(--radius-sm)] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors ${
+                className={`px-5 py-2 rounded-[var(--radius-pill)] text-[14px] font-medium transition-all ${
                   active
-                    ? 'bg-[var(--accent-primary)] text-white'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
+                    ? 'bg-[var(--cta-bg)] text-[var(--cta-text)] shadow-[var(--cta-shadow)]'
+                    : 'bg-[var(--bg-card)] text-[var(--text-graphite)] hover:text-[var(--text-ink)] border border-[var(--border-hairline)]'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                <span>{item.label}</span>
+                {item.label}
               </Link>
             )
           })}
