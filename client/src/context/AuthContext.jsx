@@ -29,6 +29,15 @@ export function AuthProvider({ children }) {
     setUser(userData)
   }
 
+  const updateUser = (partialUser) => {
+    setUser((prev) => {
+      if (!prev) return prev
+      const next = { ...prev, ...partialUser }
+      localStorage.setItem('primamusic_user', JSON.stringify(next))
+      return next
+    })
+  }
+
   const logout = async () => {
     try {
       if (localStorage.getItem('primamusic_token')) {
@@ -44,7 +53,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   )

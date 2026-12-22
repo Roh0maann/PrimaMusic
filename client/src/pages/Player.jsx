@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react'
-import { Play, Pause, SkipForward, RotateCw, AlertTriangle, Loader2 } from 'lucide-react'
+import { Play, Pause, SkipForward, RotateCw, Loader2 } from 'lucide-react'
 import api from '../lib/api'
 import { useSocket } from '../hooks/useSocket'
 import Layout from '../components/Layout'
@@ -86,7 +86,7 @@ export default function PlayerPage() {
       await api.post('/player/pause')
       await refreshPublicState()
     } catch {
-      // Ignore if state already synced
+      // Ignore if already synced
     }
   }, [refreshPublicState])
 
@@ -104,36 +104,30 @@ export default function PlayerPage() {
 
   return (
     <Layout>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 space-y-5">
-          <PlayerEmbed
-            videoId={track?.video_id}
-            status={status}
-            elapsedSeconds={playerState?.elapsed_seconds || 0}
-            onEnded={handleEnded}
-            onError={handlePlayerError}
-            onPlay={handlePlayerPlay}
-            onPause={handlePlayerPause}
-            onSeek={handlePlayerSeek}
-          />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-7 space-y-6">
+          <div className="pm-iris-frame">
+            <PlayerEmbed
+              videoId={track?.video_id}
+              status={status}
+              elapsedSeconds={playerState?.elapsed_seconds || 0}
+              onEnded={handleEnded}
+              onError={handlePlayerError}
+              onPlay={handlePlayerPlay}
+              onPause={handlePlayerPause}
+              onSeek={handlePlayerSeek}
+            />
+          </div>
 
-          <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="min-w-0">
-              <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-[var(--radius-full)] text-xs font-semibold border mb-2 ${
-                  status === 'PLAYING'
-                    ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success)]/30'
-                    : status === 'PAUSED'
-                      ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning)]/30'
-                      : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)]'
-                }`}
-              >
+          <Card padding="p-6 sm:p-8" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="min-w-0 space-y-1">
+              <span className="inline-flex items-center px-3 py-0.5 rounded-[var(--radius-tags)] text-[12px] font-medium bg-[var(--color-mint-wash)] text-[var(--text-ink)]">
                 {status}
               </span>
-              <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] pm-line-clamp-2">
+              <h1 className="pm-subheading pm-line-clamp-2 pt-1">
                 {track ? track.title : 'Tidak ada lagu aktif'}
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--text-muted)] truncate mt-0.5">
+              </h1>
+              <p className="text-[14px] text-[var(--text-graphite)] truncate">
                 {track
                   ? `${track.channel} · ${playerState?.requested_by || ''}`
                   : 'Tekan Play untuk memulai pemutaran'}
@@ -190,19 +184,18 @@ export default function PlayerPage() {
           </Card>
 
           {statusMessage && (
-            <div className="px-4 py-3 rounded-[var(--radius-md)] bg-[var(--status-warning-bg)] border border-[var(--status-warning)]/30 text-[var(--status-warning)] text-sm">
+            <div className="px-5 py-3.5 rounded-[var(--radius-cards-sm)] bg-[var(--color-solar-wash)] text-[var(--text-ink)] text-[14px]">
               {statusMessage}
             </div>
           )}
 
           {errorLog.length > 0 && (
-            <Card className="bg-[var(--status-danger-bg)] border-[var(--status-danger)]/35 space-y-1.5">
-              <div className="flex items-center gap-2 text-[var(--status-danger)] text-xs font-semibold uppercase">
-                <AlertTriangle className="w-4 h-4" />
+            <Card className="bg-[var(--status-danger-bg)] space-y-1.5">
+              <div className="text-[var(--status-danger)] text-[12px] font-medium uppercase tracking-wider">
                 Auto-Skip Error Log
               </div>
               {errorLog.map((e, i) => (
-                <p key={i} className="text-xs text-[var(--text-primary)]">
+                <p key={i} className="text-[13px] text-[var(--text-ink)]">
                   [{e.time}] ({e.video_id || 'unknown'}): {e.msg}
                 </p>
               ))}
@@ -210,7 +203,7 @@ export default function PlayerPage() {
           )}
         </div>
 
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-5">
           <QueueList
             queue={queue}
             loading={queueLoading}

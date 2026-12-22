@@ -13,6 +13,8 @@ const { getActiveSettings, isRequestWindowOpen } = require('./setting.service');
 const { computeQuotaStatus } = require('./quota.service');
 const { emitQueueUpdated, emitRequestStatus, emitAdminRequests } = require('../sockets');
 
+const inFlightRequests = new Set();
+
 function assertValidIdentityAndVideoId(identity, videoId) {
   if (
     !identity ||
@@ -243,8 +245,23 @@ async function validateAndPrepareSongRequest({ identity, videoId }) {
 }
 
 async function createSongRequest({ identity, videoId, io }) {
-  const { track, initialStatus } = await validateAndPrepareSongRequest({ identity, videoId });
-  const isGuest = identity.type === 'GUEST';
+  const actorKey =
+    identity?.type === 'GUEST'
+      ? `guest:${identity?.guestId || 'unknown'}`
+      : `user:${identity?.user?._id?.toString() || 'unknown'}`;
+
+  if (inFlightRequests.has(actorKey)) {
+    throw new AppError(
+      429,
+      'Request sebelumnya sedang diproses, mohon tunggu sebentar.',
+      'REQUEST_IN_FLIGHT'
+    );
+  }
+
+  inFlightRequests.add(actorKey);
+  try {
+    const { track, initialStatus } = await validateAndPrepareSongRequest({ identity, videoId });
+    const isGuest = identity.type === 'GUEST';
 
   const songRequest = await SongRequest.create({
     user_id: isGuest ? null : identity.user._id,
@@ -288,7 +305,10 @@ async function createSongRequest({ identity, videoId, io }) {
     track: populated.track_id,
   });
 
-  return populated;
+    return populated;
+  } finally {
+    inFlightRequests.delete(actorKey);
+  }
 }
 
 async function getMyRequests(identity) {

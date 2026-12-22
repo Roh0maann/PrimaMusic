@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react'
-import { CheckCircle, XCircle } from 'lucide-react'
 import api from '../../lib/api'
 import { useSocket } from '../../hooks/useSocket'
 import AdminLayout from './AdminLayout'
@@ -57,23 +56,21 @@ export default function Moderation() {
 
   return (
     <AdminLayout>
-      <div className="space-y-4">
+      <div className="space-y-6">
+        <div className="flex items-baseline justify-between">
+          <h1 className="pm-heading">Moderasi Request Masuk</h1>
+          <span className="text-[13px] font-medium px-3 py-1 rounded-[var(--radius-tags)] bg-[var(--color-solar-wash)] text-[var(--text-ink)]">
+            {requests.length} menunggu
+          </span>
+        </div>
+
         {feedback && (
-          <div className="px-4 py-3 rounded-[var(--radius-md)] bg-[var(--status-success-bg)] border border-[var(--status-success)]/35 text-[var(--status-success)] text-sm">
+          <div className="px-5 py-3.5 rounded-[var(--radius-cards-sm)] bg-[var(--color-mint-wash)] text-[var(--text-ink)] text-[14px]">
             {feedback}
           </div>
         )}
 
-        <Card padding="p-0" className="overflow-hidden">
-          <div className="px-4 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
-            <h1 className="font-semibold text-[var(--text-primary)] text-sm sm:text-base">
-              Moderasi Request Masuk
-            </h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-[var(--radius-full)] bg-[var(--status-warning-bg)] text-[var(--status-warning)] font-semibold">
-              {requests.length}
-            </span>
-          </div>
-
+        <Card padding="p-4 sm:p-6" className="overflow-hidden">
           {loading ? (
             <EmptyState variant="loading" title="Memuat request..." />
           ) : error ? (
@@ -81,34 +78,34 @@ export default function Moderation() {
           ) : requests.length === 0 ? (
             <EmptyState variant="empty" title="Tidak ada request menunggu moderasi" />
           ) : (
-            <div className="divide-y divide-[var(--border-subtle)]">
+            <div className="divide-y divide-[var(--border-hairline)]">
               {requests.map((req) => (
-                <div key={req._id} className="p-4 space-y-3">
-                  <div className="flex items-start gap-3">
+                <div key={req._id} className="py-4 px-2 space-y-3">
+                  <div className="flex items-start gap-3.5">
                     {req.track_id?.thumbnail && (
                       <img
                         src={req.track_id.thumbnail}
                         alt=""
-                        className="w-12 h-12 rounded-[var(--radius-sm)] object-cover flex-shrink-0"
+                        className="w-14 h-11 rounded-[12px] object-cover flex-shrink-0 bg-[var(--bg-subtle)]"
                       />
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm text-[var(--text-primary)] pm-line-clamp-2">
+                      <p className="font-medium text-[15px] text-[var(--text-ink)] pm-line-clamp-2">
                         {req.track_id?.title}
                       </p>
-                      <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+                      <p className="text-[13px] text-[var(--text-graphite)] truncate mt-0.5">
                         {req.track_id?.channel} · {formatDurationSeconds(req.track_id?.duration)}
                       </p>
-                      <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                        <span className="text-[11px] px-2 py-0.5 rounded-[var(--radius-full)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]">
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <span className="text-[12px] font-medium px-2.5 py-0.5 rounded-[var(--radius-tags)] bg-[var(--color-solar-wash)] text-[var(--text-ink)]">
                           {req.status}
                         </span>
                         {req.track_id?.age_limit >= 18 && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-[var(--radius-full)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]">
+                          <span className="text-[12px] font-medium px-2.5 py-0.5 rounded-[var(--radius-tags)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]">
                             18+
                           </span>
                         )}
-                        <span className="text-xs text-[var(--text-muted)]">
+                        <span className="text-[13px] text-[var(--text-graphite)]">
                           Peminta:{' '}
                           {req.user_id
                             ? `${req.user_id.name} (${req.user_id.student_id})`
@@ -126,13 +123,13 @@ export default function Moderation() {
                       onChange={(e) =>
                         setRejectReasons((r) => ({ ...r, [req._id]: e.target.value }))
                       }
-                      className="pm-touch flex-1 min-w-[180px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-sm)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)]"
+                      className="flex-1 min-w-[180px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:border-[var(--color-iris-blue)] rounded-[var(--radius-inputs)] px-4 py-2 text-[14px] text-[var(--text-ink)] placeholder-[var(--text-fog)] focus:outline-none transition-colors"
                     />
                     <Button size="sm" onClick={() => handleApprove(req._id)}>
-                      <CheckCircle className="w-4 h-4" /> Approve
+                      Approve
                     </Button>
                     <Button variant="danger" size="sm" onClick={() => handleReject(req._id)}>
-                      <XCircle className="w-4 h-4" /> Reject
+                      Reject
                     </Button>
                   </div>
                 </div>

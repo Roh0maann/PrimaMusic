@@ -42,6 +42,7 @@ export function useYouTubePlayer({
   const lastPlayerTimeRef = useRef(null)
   const lastCheckedAtRef = useRef(0)
   const ignoreSeekUntilRef = useRef(0)
+  const endedFiredForRef = useRef(null)
   const latestPropsRef = useRef({
     videoId,
     status,
@@ -135,7 +136,11 @@ export function useYouTubePlayer({
             if (!YTState) return
 
             if (event.data === YTState.ENDED) {
-              latestPropsRef.current.onEnded?.()
+              const activeId = latestPropsRef.current.videoId
+              if (activeId && endedFiredForRef.current !== activeId) {
+                endedFiredForRef.current = activeId
+                latestPropsRef.current.onEnded?.()
+              }
               return
             }
 
@@ -176,6 +181,7 @@ export function useYouTubePlayer({
 
     if (!videoId || status === 'IDLE') {
       currentVideoRef.current = null
+      endedFiredForRef.current = null
       lastPlayerTimeRef.current = null
       if (typeof player.stopVideo === 'function') {
         player.stopVideo()
@@ -185,6 +191,7 @@ export function useYouTubePlayer({
 
     if (currentVideoRef.current !== videoId) {
       currentVideoRef.current = videoId
+      endedFiredForRef.current = null
       const startSeconds = Math.max(0, Math.floor(latestPropsRef.current.elapsedSeconds || 0))
       ignoreSeekUntilRef.current = Date.now() + 2000
       lastPlayerTimeRef.current = startSeconds
@@ -215,6 +222,16 @@ export function useYouTubePlayer({
       if (!player || !YTState || typeof player.getCurrentTime !== 'function') return
       if (!latestPropsRef.current.videoId || latestPropsRef.current.status === 'IDLE') return
 
+      const ytState = typeof player.getPlayerState === 'function' ? player.getPlayerState() : null
+      if (ytState === YTState.ENDED) {
+        const activeId = latestPropsRef.current.videoId
+        if (activeId && endedFiredForRef.current !== activeId) {
+          endedFiredForRef.current = activeId
+          latestPropsRef.current.onEnded?.()
+        }
+        return
+      }
+
       const currentTime = player.getCurrentTime()
       if (typeof currentTime !== 'number' || Number.isNaN(currentTime)) return
 
@@ -226,7 +243,6 @@ export function useYouTubePlayer({
       }
 
       const dt = (now - lastCheckedAtRef.current) / 1000
-      const ytState = typeof player.getPlayerState === 'function' ? player.getPlayerState() : null
       const expectedTime =
         ytState === YTState.PLAYING ? lastPlayerTimeRef.current + dt : lastPlayerTimeRef.current
       const drift = Math.abs(currentTime - expectedTime)

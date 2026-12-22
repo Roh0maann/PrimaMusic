@@ -1,10 +1,10 @@
-import { Bell, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 const NOTIF_LABELS = {
   PENDING: 'Menunggu moderasi Admin',
   NEEDS_REVIEW: 'Sedang ditinjau Admin',
   APPROVED: 'Disetujui & masuk antrean',
-  PLAYING: 'Sedang diputar sekarang!',
+  PLAYING: 'Sedang diputar sekarang',
   PLAYED: 'Selesai diputar',
   REJECTED: 'Ditolak oleh Admin',
   SKIPPED: 'Diskip oleh Admin',
@@ -19,20 +19,20 @@ export default function Toast({ notifications = [], onDismiss }) {
       {notifications.map((n) => (
         <div
           key={n.id}
-          className="px-4 py-2.5 rounded-[var(--radius-md)] bg-[var(--accent-soft)] border border-[var(--accent-primary)]/35 text-[var(--text-primary)] text-xs sm:text-sm flex items-center justify-between gap-3"
+          className="px-5 py-3 rounded-[var(--radius-cards-sm)] bg-[var(--color-powder-blue)] text-[var(--text-ink)] text-[14px] flex items-center justify-between gap-3"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <Bell className="w-4 h-4 text-[var(--accent-secondary)] flex-shrink-0" />
-            <span className="truncate">
-              <strong>{n.track?.title || 'Request'}</strong>: {NOTIF_LABELS[n.status] || n.status}
+          <span className="truncate">
+            <span className="font-medium">{n.track?.title || 'Request'}</span>:{' '}
+            <span className="text-[var(--text-graphite)]">
+              {NOTIF_LABELS[n.status] || n.status}
               {n.moderation_reason ? ` (${n.moderation_reason})` : ''}
             </span>
-          </div>
+          </span>
           {onDismiss && (
             <button
               onClick={() => onDismiss(n.id)}
               aria-label="Tutup notifikasi"
-              className="pm-touch flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] flex-shrink-0"
+              className="w-8 h-8 rounded-[var(--radius-pill)] flex items-center justify-center text-[var(--text-graphite)] hover:text-[var(--text-ink)] hover:bg-[var(--bg-hover)] flex-shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
