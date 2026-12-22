@@ -1,3 +1,4 @@
+
 @import "tailwindcss";
 @import "./tokens.css";
 
@@ -7,7 +8,7 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-sans);
-    background: radial-gradient(circle at top right, #2e1065 0%, var(--bg-canvas) 55%);
+    background: var(--bg-canvas);
     color: var(--text-primary);
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
@@ -16,15 +17,23 @@
   #root {
     min-height: 100vh;
   }
+
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
 }
 
-/* Mobile-first touch target minimum (44px) */
 .pm-touch {
   min-height: var(--touch-min);
   min-width: var(--touch-min);
 }
 
-/* Clean 2-line clamp for long YouTube titles */
 .pm-line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -33,16 +42,16 @@
 }
 
 .pm-card {
-  background-color: var(--bg-surface);
+  background: #ffffff;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-card);
 }
 
 .pm-container {
   width: 100%;
   margin-inline: auto;
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-4);
 }
 
 @media (min-width: 768px) {
@@ -51,24 +60,11 @@
   }
 }
 
-@media (min-width: 1024px) {
-  .pm-container {
-    max-width: 1200px;
-  }
-}
-
-/* Smooth scrollbar */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(124, 58, 237, 0.35) transparent;
-}
 *::-webkit-scrollbar {
   width: 6px;
 }
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
+
 *::-webkit-scrollbar-thumb {
-  background-color: rgba(124, 58, 237, 0.35);
+  background: #cbd5e1;
   border-radius: var(--radius-full);
 }
