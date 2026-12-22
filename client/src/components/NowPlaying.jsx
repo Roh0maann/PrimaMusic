@@ -21,7 +21,7 @@ export default function NowPlaying({ playerState }) {
   }, [playerState?.elapsed_seconds, isPlaying, track])
 
   return (
-    <Card className="relative overflow-hidden bg-gradient-to-br from-violet-900/50 via-purple-900/30 to-fuchsia-900/30">
+    <Card className="relative overflow-hidden pm-hero">
       {track?.thumbnail && (
         <div
           className="absolute inset-0 opacity-20 blur-2xl scale-110 pointer-events-none"

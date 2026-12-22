@@ -1,4 +1,3 @@
-
 @import "tailwindcss";
 @import "./tokens.css";
 
@@ -17,23 +16,15 @@
   #root {
     min-height: 100vh;
   }
-
-  * {
-    box-sizing: border-box;
-    scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
-  }
-
-  button {
-    cursor: pointer;
-  }
 }
 
+/* Mobile-first touch target minimum (44px) */
 .pm-touch {
   min-height: var(--touch-min);
   min-width: var(--touch-min);
 }
 
+/* Clean 2-line clamp for long YouTube titles */
 .pm-line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -42,16 +33,16 @@
 }
 
 .pm-card {
-  background: #ffffff;
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(12px);
 }
 
 .pm-container {
   width: 100%;
   margin-inline: auto;
-  padding-inline: var(--space-4);
+  padding-inline: var(--space-3);
 }
 
 @media (min-width: 768px) {
@@ -60,11 +51,33 @@
   }
 }
 
+@media (min-width: 1024px) {
+  .pm-container {
+    max-width: 1200px;
+  }
+}
+
+/* Kartu biru: teks putih */
+.pm-hero {
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
+  --text-muted: #e0ecff;
+  --accent-secondary: #ffffff;
+  background: #0066cc;
+}
+
+/* Smooth scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 102, 255, 0.3) transparent;
+}
 *::-webkit-scrollbar {
   width: 6px;
 }
-
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
 *::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background-color: rgba(0, 102, 255, 0.3);
   border-radius: var(--radius-full);
 }

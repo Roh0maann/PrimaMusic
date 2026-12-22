@@ -13,111 +13,77 @@ export default function Layout({ children }) {
     navigate('/')
   }
 
-  const isActive = (path) => location.pathname === path
+  const links = [
+    { to: '/', label: 'Beranda', icon: Home },
+    { to: '/my-requests', label: 'Request Saya', icon: ClipboardList },
+    ...(user?.role === 'ADMIN'
+      ? [
+          { to: '/admin', label: 'Dasbor Operator', icon: Shield },
+          { to: '/player', label: 'Player', icon: PlaySquare },
+        ]
+      : []),
+  ]
+
+  const isActive = (path) =>
+    path === '/admin' ? location.pathname.startsWith(path) : location.pathname === path
+
+  const item = 'pm-touch px-3 rounded-[var(--radius-sm)] text-sm font-medium inline-flex items-center gap-2.5'
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-50 bg-[var(--bg-header)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
-        <div className="pm-container py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <Link to="/" className="pm-touch flex items-center gap-2.5 pr-2">
-            <div className="w-9 h-9 rounded-[var(--radius-md)] bg-gradient-to-br from-[var(--accent-primary)] to-[var(--accent-secondary)] flex items-center justify-center">
-              <Music2 className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <span className="font-bold text-[var(--text-primary)] block leading-tight">
-                PrimaMusic
-              </span>
-              <span className="hidden sm:block text-[11px] text-[var(--text-muted)]">
-                Campus Music Request
-              </span>
-            </div>
-          </Link>
+    <div className="min-h-screen flex flex-col md:flex-row">
+      <aside className="shrink-0 bg-[var(--bg-elevated)] border-b md:border-b-0 md:border-r border-[var(--border-subtle)] p-3 flex flex-wrap items-center gap-2 md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:sticky md:top-0 md:h-screen md:overflow-y-auto md:pb-28">
+        <Link to="/" className="pm-touch flex items-center gap-2.5 px-1 md:mb-4">
+          <span className="w-9 h-9 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] flex items-center justify-center">
+            <Music2 className="w-4 h-4 text-white" />
+          </span>
+          <span className="text-lg font-bold text-[var(--accent-primary)]">PrimaMusic</span>
+        </Link>
 
-          <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <nav className="flex flex-wrap gap-1 md:flex-col">
+          {links.map(({ to, label, icon: Icon }) => (
             <Link
-              to="/"
-              className={`pm-touch px-3 rounded-[var(--radius-sm)] text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
-                isActive('/')
-                  ? 'bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
+              key={to}
+              to={to}
+              className={`${item} ${
+                isActive(to)
+                  ? 'bg-[var(--accent-primary)] text-white'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
-              <Home className="w-4 h-4" />
-              <span>Beranda</span>
+              <Icon className="w-4 h-4" />
+              {label}
             </Link>
+          ))}
+        </nav>
 
-            <Link
-              to="/my-requests"
-              className={`pm-touch px-3 rounded-[var(--radius-sm)] text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
-                isActive('/my-requests')
-                  ? 'bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
-              }`}
-            >
-              <ClipboardList className="w-4 h-4" />
-              <span>Request Saya</span>
-            </Link>
-
-            {user ? (
-              <>
-                {user.role === 'ADMIN' && (
-                  <>
-                    <Link
-                      to="/admin"
-                      className={`pm-touch px-3 rounded-[var(--radius-sm)] text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
-                        location.pathname.startsWith('/admin')
-                          ? 'bg-[var(--accent-primary)] text-white'
-                          : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
-                      }`}
-                    >
-                      <Shield className="w-4 h-4" />
-                      <span>Admin</span>
-                    </Link>
-                    <Link
-                      to="/player"
-                      className={`pm-touch px-3 rounded-[var(--radius-sm)] text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
-                        isActive('/player')
-                          ? 'bg-[var(--accent-secondary)] text-white'
-                          : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
-                      }`}
-                    >
-                      <PlaySquare className="w-4 h-4" />
-                      <span>Player</span>
-                    </Link>
-                  </>
-                )}
-
-                <span className="hidden md:inline text-xs text-[var(--text-muted)] px-2">
-                  {user.name}
-                  {user.student_id ? ` (${user.student_id})` : ''}
-                </span>
-
-                <Button variant="ghost" size="sm" onClick={handleLogout} title="Logout">
-                  <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">Logout</span>
-                </Button>
-              </>
-            ) : (
-              <>
-                <Link to="/login">
-                  <Button variant="secondary" size="sm">
-                    <LogIn className="w-3.5 h-3.5" />
-                    Masuk
-                  </Button>
-                </Link>
-                <Link to="/register">
-                  <Button size="sm">
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Daftar</span>
-                  </Button>
-                </Link>
-              </>
-            )}
-          </nav>
+        <div className="ml-auto flex items-center gap-2 md:ml-0 md:mt-auto md:flex-col md:items-stretch">
+          {user ? (
+            <>
+              <span className="hidden md:block text-xs text-[var(--text-muted)] px-1">
+                {user.name}
+                {user.student_id ? ` (${user.student_id})` : ''}
+              </span>
+              <Button variant="ghost" size="sm" onClick={handleLogout} title="Logout">
+                <LogOut className="w-4 h-4" />
+                Logout
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className={`${item} justify-center border border-[var(--border-strong)]`}>
+                <LogIn className="w-4 h-4" />
+                Masuk
+              </Link>
+              <Link to="/register" className={`${item} justify-center bg-[var(--accent-primary)] text-white`}>
+                <UserPlus className="w-4 h-4" />
+                Daftar
+              </Link>
+            </>
+          )}
         </div>
-      </header>
+      </aside>
 
-      <main className="pm-container flex-1 py-5 sm:py-6 pb-16">{children}</main>
+      <main className="pm-container flex-1 min-w-0 py-5 sm:py-6 pb-28">{children}</main>
     </div>
   )
 }
