@@ -122,7 +122,7 @@ export default function RequestPage() {
 
   return (
     <Layout>
-      <div className="space-y-10">
+      <div className="space-y-6 sm:space-y-10">
         <div className="space-y-2">
           <h1 className="pm-heading-lg">Ajukan Lagu & Antrean</h1>
           <p className="text-[16px] text-[var(--text-graphite)]">
