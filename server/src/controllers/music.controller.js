@@ -1,5 +1,6 @@
 const Track = require('../models/Track');
 const { getYtdlpService, isValidVideoId } = require('../services/ytdlp.service');
+const { getTopRecommendations } = require('../services/recommendation.service');
 const AppError = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -49,4 +50,14 @@ const getMusicById = asyncHandler(async (req, res) => {
   return res.status(200).json({ success: true, data: track });
 });
 
-module.exports = { searchMusic, getMusicById };
+const getRecommendations = asyncHandler(async (req, res) => {
+  const { limit, days } = req.query;
+  const data = await getTopRecommendations({ limit, days });
+  return res.status(200).json({
+    success: true,
+    count: data.length,
+    data,
+  });
+});
+
+module.exports = { searchMusic, getMusicById, getRecommendations };
