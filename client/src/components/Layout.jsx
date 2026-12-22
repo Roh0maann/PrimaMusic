@@ -350,9 +350,9 @@ export default function Layout({ children, landingMode = false }) {
         )}
       </header>
 
-      <main className="pm-container flex-1 py-6 sm:py-12 pb-32">{children}</main>
+      <main className="pm-container flex-1 py-6 sm:py-10 pb-8 sm:pb-12">{children}</main>
 
-      <footer className="pm-container pt-12 pb-24">
+      <footer className="pm-container pt-4 sm:pt-8 pb-28 sm:pb-24">
         <div className="pm-card p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-1.5">
             <PrimaLogo size="sm" />

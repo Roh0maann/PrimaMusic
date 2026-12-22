@@ -88,7 +88,7 @@ export default function Dashboard() {
 
   return (
     <Layout>
-      <div className="space-y-10">
+      <div className="space-y-6 sm:space-y-10">
         {/* Welcome Header */}
         <section className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">

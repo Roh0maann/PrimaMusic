@@ -120,7 +120,7 @@ export default function Landing() {
 
   return (
     <Layout landingMode>
-      <div className="space-y-20 sm:space-y-28">
+      <div className="space-y-12 sm:space-y-24">
         {/* Hero — Geniestudio Centered Editorial Stack + Floating 3D Clay Objects */}
         <section className="relative pt-4 sm:pt-12 pb-2 text-center max-w-5xl mx-auto px-1 sm:px-10">
           {/* Desktop Floating 3D Clay Objects (isolated on sky canvas, no card/shadow) */}
@@ -244,7 +244,7 @@ export default function Landing() {
         </section>
 
         {/* Feature Cards — Pure Bone White, 32px Radius, No Border/Shadow */}
-        <section id="fitur" className="space-y-10 sm:space-y-12 scroll-mt-24">
+        <section id="fitur" className="space-y-6 sm:space-y-10 scroll-mt-24">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <h2 className="pm-heading-lg">Dirancang untuk ruang bersama</h2>
             <p className="text-[17px] sm:text-[18px] text-[var(--text-graphite)]">
@@ -271,7 +271,7 @@ export default function Landing() {
         </section>
 
         {/* How It Works */}
-        <section id="cara-kerja" className="space-y-10 sm:space-y-12 scroll-mt-24">
+        <section id="cara-kerja" className="space-y-6 sm:space-y-10 scroll-mt-24">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <h2 className="pm-heading-lg">Tiga langkah sederhana</h2>
             <p className="text-[17px] sm:text-[18px] text-[var(--text-graphite)]">
@@ -298,7 +298,7 @@ export default function Landing() {
         </section>
 
         {/* Guest vs Mahasiswa Comparison */}
-        <section id="keunggulan" className="space-y-10 sm:space-y-12 scroll-mt-24">
+        <section id="keunggulan" className="space-y-6 sm:space-y-10 scroll-mt-24">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <h2 className="pm-heading-lg">Lebih maksimal dengan akun Mahasiswa</h2>
             <p className="text-[17px] sm:text-[18px] text-[var(--text-graphite)]">
@@ -384,7 +384,7 @@ export default function Landing() {
         </section>
 
         {/* Pastel Category Showcase Tiles (no border, generous 40px padding) */}
-        <section className="space-y-10 sm:space-y-12">
+        <section className="space-y-6 sm:space-y-10">
           <div className="text-center space-y-3">
             <h2 className="pm-heading-lg">Pilih suasana musikmu</h2>
             <p className="text-[17px] sm:text-[18px] text-[var(--text-graphite)]">
