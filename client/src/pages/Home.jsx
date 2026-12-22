@@ -111,6 +111,13 @@ export default function Home() {
           </div>
         )}
 
+        <div>
+          <h1 className="text-2xl font-bold">Halo, {user?.name || 'Tamu'}</h1>
+          <p className="text-sm text-[var(--text-muted)]">
+            Request lagu favoritmu dan nikmati di speaker kampus.
+          </p>
+        </div>
+
         <NowPlaying playerState={playerState} />
 
         <QuotaBadge quota={quota} isLoggedIn={Boolean(user)} />

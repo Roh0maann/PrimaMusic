@@ -7,7 +7,7 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-sans);
-    background: radial-gradient(circle at top right, #2e1065 0%, var(--bg-canvas) 55%);
+    background: var(--bg-canvas);
     color: var(--text-primary);
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
@@ -57,10 +57,19 @@
   }
 }
 
+/* Kartu biru: teks putih */
+.pm-hero {
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
+  --text-muted: #e0ecff;
+  --accent-secondary: #ffffff;
+  background: #0066cc;
+}
+
 /* Smooth scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(124, 58, 237, 0.35) transparent;
+  scrollbar-color: rgba(0, 102, 255, 0.3) transparent;
 }
 *::-webkit-scrollbar {
   width: 6px;
@@ -69,6 +78,6 @@
   background: transparent;
 }
 *::-webkit-scrollbar-thumb {
-  background-color: rgba(124, 58, 237, 0.35);
+  background-color: rgba(0, 102, 255, 0.3);
   border-radius: var(--radius-full);
 }
