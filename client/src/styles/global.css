@@ -190,16 +190,6 @@
   }
 }
 
-@keyframes pm-eq-pulse {
-  0%,
-  100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
 .pm-animate-float {
   animation: pm-float 5.5s ease-in-out infinite;
 }
@@ -208,16 +198,10 @@
   animation: pm-float-slow 7s ease-in-out infinite;
 }
 
-.pm-eq-bar {
-  transform-origin: bottom;
-  animation: pm-eq-pulse 1.1s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pm-marquee-track,
   .pm-animate-float,
-  .pm-animate-float-slow,
-  .pm-eq-bar {
+  .pm-animate-float-slow {
     animation: none;
   }
 }

@@ -69,39 +69,3 @@ export function NoteClayIllustration({ className = 'w-20 h-20' }) {
     </svg>
   )
 }
-
-export function EqualizerBars({ className = '' }) {
-  const bars = [
-    { h: '65%', delay: '0ms' },
-    { h: '100%', delay: '180ms' },
-    { h: '45%', delay: '340ms' },
-    { h: '85%', delay: '120ms' },
-    { h: '55%', delay: '260ms' },
-  ]
-  return (
-    <span className={`inline-flex items-end gap-[3px] h-4 ${className}`} aria-hidden="true">
-      {bars.map((bar, idx) => (
-        <span
-          key={idx}
-          className="w-[3px] rounded-full bg-[var(--color-iris-blue)] pm-eq-bar"
-          style={{ height: bar.h, animationDelay: bar.delay }}
-        />
-      ))}
-    </span>
-  )
-}
-
-export function WaveformOrnament({ className = 'w-full max-w-md h-8' }) {
-  const heights = [6, 12, 18, 10, 22, 14, 26, 16, 10, 20, 28, 14, 8, 18, 24, 12, 16, 8, 14, 6]
-  return (
-    <div className={`flex items-center justify-center gap-1.5 ${className}`} aria-hidden="true">
-      {heights.map((h, i) => (
-        <span
-          key={i}
-          className="w-[3px] rounded-full bg-[var(--color-sky-blue)]/35"
-          style={{ height: `${h}px` }}
-        />
-      ))}
-    </div>
-  )
-}
